@@ -38,10 +38,11 @@ abstract final class BackupFolder {
       if (r == null) return null;
       return FolderRef(r['ref']! as String, r['label'] as String? ?? '');
     }
-    final path = await FilePicker.getDirectoryPath(
-      dialogTitle: t.autoBackupFolder,
-    );
-    return path == null ? null : FolderRef(path, path);
+    // Windows and Linux: a file URI, so the folder has a plain path.
+    final uri = await FilePicker.pickDirectory(dialogTitle: t.autoBackupFolder);
+    if (uri == null) return null;
+    final path = uri.toFilePath();
+    return FolderRef(path, path);
   }
 
   static Future<void> write(String ref, String name, String text) async {

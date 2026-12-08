@@ -31,6 +31,28 @@ void main() {
     expect(keys.authKey, isNot(keys.kek));
   });
 
+  // Fixed values: a library update must not change what a master password
+  // gives, or no account would open any more.
+  test('the master password always gives the same keys', () {
+    final salt = base64.encode(utf8.encode('somesalt12345678'));
+    for (final (password, auth, kek) in [
+      (
+        'password',
+        'Wfk/a2cSaK7e7WakiOVkyzjhrrCrpH4ZPwTKhaQsLHQ=',
+        'H8uxzWVnodL2xjtnWxfkJc+Uj5GDYgHy+x5qL534sN0=',
+      ),
+      (
+        'Grüße-Passwört 🔑',
+        'w2E+Z/j88rUKAmaDcKzrXFtpIyoDCT8xPzjGHLBPuP8=',
+        '6WOcLyMOiM8JV1aR8t8xJnV/rEmb+J+edorWMxGRgTA=',
+      ),
+    ]) {
+      final keys = VaultCrypto.derivePasswordKeys(password, salt, _fastKdf);
+      expect(keys.authKeyB64, auth, reason: password);
+      expect(base64.encode(keys.kek), kek, reason: password);
+    }
+  });
+
   test('HKDF matches RFC 5869 test case 3', () {
     final ikm = List.filled(22, 0x0b);
     final okm = VaultCrypto.hkdf(ikm, info: '', length: 42);

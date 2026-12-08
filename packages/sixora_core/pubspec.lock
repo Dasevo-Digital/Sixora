@@ -77,10 +77,10 @@ packages:
     dependency: transitive
     description:
       name: convertlib
-      sha256: "5874961a2c30a76b65363550897f58d6980deec67320bbfa8021b45cb2797c9c"
+      sha256: c8f1c18bb13440b4921b41c5cf21dabd6c9718657d2d98e3451e917cd3185f20
       url: "https://pub.dev"
     source: hosted
-    version: "3.6.1"
+    version: "4.0.0"
   coverage:
     dependency: transitive
     description:
@@ -141,10 +141,10 @@ packages:
     dependency: "direct main"
     description:
       name: hashlib
-      sha256: b998d270c41c782d4e75e8fd19c8f43b64070f65bfeb528bbf886bb253cbb35b
+      sha256: a81b08e0ff0c58ab6a7e649d73d8874a63679855d289e9bca92b5ef58c1a06b4
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.2"
+    version: "4.0.0"
   http:
     dependency: "direct main"
     description:

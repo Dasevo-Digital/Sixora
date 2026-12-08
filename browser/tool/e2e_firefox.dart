@@ -46,6 +46,10 @@ Future<void> main() async {
     final open = await Process.run('open', [
       '-n',
       '-g',
+      // Firefox 160 and later also want this before Marionette may install
+      // the add-on (system access), besides the flag below.
+      '--env',
+      'MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1',
       '-a',
       firefox,
       '--args',
