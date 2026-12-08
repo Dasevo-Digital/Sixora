@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/app_controller.dart';
 import '../l10n.dart';
 import '../passkey/passkey_platform.dart';
+import '../platform/credential_provider.dart';
 import '../widgets/common.dart';
 
 /// The passkeys in this account. They are made and used in the browser
@@ -20,6 +23,7 @@ class _PasskeysScreenState extends State<PasskeysScreen>
     supported: false,
     enabled: false,
   );
+  ({bool supported, bool enabled}) _ios = (supported: false, enabled: false);
 
   @override
   void initState() {
@@ -41,8 +45,19 @@ class _PasskeysScreenState extends State<PasskeysScreen>
   }
 
   Future<void> _readStatus() async {
-    final status = await PasskeyPlatform.status();
-    if (mounted) setState(() => _android = status);
+    final android = await PasskeyPlatform.status();
+    final ios = await CredentialProvider.status();
+    if (mounted) {
+      setState(() {
+        _android = android;
+        _ios = ios;
+      });
+    }
+  }
+
+  Future<void> _enableIos(AppController c) async {
+    if (await CredentialProvider.enable()) unawaited(c.refreshAutoFill());
+    await _readStatus();
   }
 
   Future<void> _delete(
@@ -84,6 +99,17 @@ class _PasskeysScreenState extends State<PasskeysScreen>
               ),
               subtitle: Text(t.passkeysAndroidHint),
               onTap: PasskeyPlatform.openSettings,
+            ),
+          if (_ios.supported)
+            ListTile(
+              leading: Icon(
+                _ios.enabled ? Icons.check_circle_outline : Icons.tune,
+              ),
+              title: Text(
+                _ios.enabled ? t.passkeysIosEnabled : t.passkeysIosEnable,
+              ),
+              subtitle: Text(t.passkeysIosHint),
+              onTap: _ios.enabled ? null : () => _enableIos(c),
             ),
           if (c.passkeys.isEmpty)
             Padding(

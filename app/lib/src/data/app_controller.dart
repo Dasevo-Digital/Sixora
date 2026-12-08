@@ -13,6 +13,7 @@ import '../environment.dart';
 import '../l10n.dart';
 import '../passkey/passkey_platform.dart';
 import '../platform/backup_folder.dart';
+import '../platform/credential_provider.dart';
 import 'biometric_vault.dart';
 import 'error_texts.dart';
 import 'file_permissions.dart';
@@ -47,6 +48,27 @@ class Item {
   final String vaultId;
   final int revision;
   final OtpEntry entry;
+}
+
+/// Why this device cannot show an entry.
+enum UnreadableReason {
+  /// The vault's key is not on this device.
+  noVault,
+
+  /// Encrypted with another key than the one this device has for the vault.
+  wrongKey,
+
+  /// A format this app version does not know, e.g. from a newer version.
+  unknownFormat,
+}
+
+/// An entry this device cannot read: where it is, since when and why.
+class UnreadableEntry {
+  const UnreadableEntry(this.id, this.vaultId, this.updatedAt, this.reason);
+  final String id;
+  final String vaultId;
+  final DateTime? updatedAt;
+  final UnreadableReason reason;
 }
 
 /// A decrypted passkey.
@@ -150,7 +172,10 @@ class AppController extends ChangeNotifier {
   final Map<String, VaultView> _vaults = {};
   List<Item> items = const [];
   List<PasskeyItem> passkeys = const [];
-  int undecryptable = 0;
+
+  /// Entries this device cannot read; they stay on the server unchanged.
+  List<UnreadableEntry> unreadable = const [];
+  int get undecryptable => unreadable.length;
 
   bool syncing = false;
   String? syncError;
@@ -748,6 +773,10 @@ class AppController extends ChangeNotifier {
 
   void resumeSync() {
     if (phase != Phase.unlocked) return;
+    // AutoFill may have been switched off in the iOS settings meanwhile:
+    // the next refresh asks iOS again and drops the copy then.
+    _autoFillDigest = null;
+    unawaited(refreshAutoFill());
     unawaited(sync());
     _startWatching();
   }
@@ -799,6 +828,9 @@ class AppController extends ChangeNotifier {
     _wipeKeys();
     items = const [];
     passkeys = const [];
+    unreadable = const [];
+    _autoFillDigest = null;
+    _autoFillGeneration++;
     phase = Phase.locked;
     notifyListeners();
   }
@@ -832,6 +864,7 @@ class AppController extends ChangeNotifier {
     _wipeKeys();
     items = const [];
     passkeys = const [];
+    unreadable = const [];
     _moving = null;
     _movingPasskeys = null;
     _backupTimer?.cancel();
@@ -842,6 +875,7 @@ class AppController extends ChangeNotifier {
     // Closes the open pages at once: a sync still under way must not
     // redraw them without an account.
     notifyListeners();
+    await _clearAutoFill();
     await store.deleteAccount();
     await biometrics.disable();
     await secrets.clear();
@@ -1061,11 +1095,13 @@ class AppController extends ChangeNotifier {
     }
     final list = <Item>[];
     final found = <PasskeyItem>[];
-    var broken = 0;
+    final broken = <UnreadableEntry>[];
+    void unreadableAs(EntryDto e, UnreadableReason why) =>
+        broken.add(UnreadableEntry(e.id, e.vaultId, e.updatedAt, why));
     for (final e in c.entries.values) {
       final vault = _vaults[e.vaultId];
       if (vault == null) {
-        broken++;
+        unreadableAs(e, UnreadableReason.noVault);
         continue;
       }
       try {
@@ -1080,8 +1116,16 @@ class AppController extends ChangeNotifier {
           case PasskeyRecord(:final passkey):
             found.add(PasskeyItem(e.id, e.vaultId, e.revision, passkey));
         }
+      } on CryptoException catch (err) {
+        // An envelope of another version is a format question, not a key.
+        unreadableAs(
+          e,
+          err.message == 'Unbekanntes Format'
+              ? UnreadableReason.unknownFormat
+              : UnreadableReason.wrongKey,
+        );
       } on Object {
-        broken++;
+        unreadableAs(e, UnreadableReason.unknownFormat);
       }
     }
     list.sort(_compare);
@@ -1092,8 +1136,11 @@ class AppController extends ChangeNotifier {
     );
     items = list;
     passkeys = found;
-    undecryptable = broken;
-    if (!passive) unawaited(_publishPasskeyIndex());
+    unreadable = broken;
+    if (!passive) {
+      unawaited(_publishPasskeyIndex());
+      unawaited(refreshAutoFill());
+    }
   }
 
   static int _compare(Item a, Item b) {
@@ -1284,13 +1331,157 @@ class AppController extends ChangeNotifier {
     return request.created(passkey, userVerified: userVerified);
   }
 
+  /// Android autofill: the accounts confirmed for [package] on this device.
+  Set<String> autofillConfirmed(String package) =>
+      store.loadAutofillApps()[package] ?? const {};
+
+  /// Remembers that the user put [entryId]'s code into [package] on purpose.
+  Future<void> confirmAutofill(String package, String entryId) async {
+    final apps = store.loadAutofillApps();
+    (apps[package] ??= {}).add(entryId);
+    await store.saveAutofillApps(apps);
+  }
+
   bool hasPasskey(PasskeyEntry p) =>
       passkeys.any((k) => k.passkey.credentialId == p.credentialId);
 
-  /// Whether this device lists passkeys. An iPhone has no way to use them
-  /// yet, so there they stay out of sight. They are still loaded: backups
-  /// and a move to another server must not lose them.
-  bool get showsPasskeys => defaultTargetPlatform != TargetPlatform.iOS;
+  /// Whether this device lists passkeys. Before iOS 17 an iPhone has no way
+  /// to use them, so there they stay out of sight. They are still loaded:
+  /// backups and a move to another server must not lose them.
+  bool get showsPasskeys =>
+      defaultTargetPlatform != TargetPlatform.iOS ||
+      CredentialProvider.supported;
+
+  // --- iOS AutoFill ---------------------------------------------------------
+
+  /// SHA-256 of what the AutoFill extension holds now: nothing is sent
+  /// again unchanged, and no plaintext copy stays in memory for it.
+  String? _autoFillDigest;
+
+  /// The refresh under way, and whether another one was asked for meanwhile.
+  Future<void>? _autoFillRun;
+  bool _autoFillAgain = false;
+
+  /// Goes up with every lock and sign-out: a refresh that started before
+  /// must not publish or upload afterwards.
+  int _autoFillGeneration = 0;
+
+  /// The account the AutoFill copy belongs to: server and user.
+  String get _autoFillAccount => '${cached!.server}#${cached!.account.id}';
+
+  /// Hands the AutoFill extension the current passkeys and accounts, after
+  /// putting the passkeys it made into the vault. Asked while one runs, it
+  /// runs once more afterwards with what is current then.
+  Future<void> refreshAutoFill() {
+    if (!CredentialProvider.supported) return Future.value();
+    final running = _autoFillRun;
+    if (running != null) {
+      _autoFillAgain = true;
+      return running;
+    }
+    late final Future<void> run;
+    run = _refreshAutoFill().whenComplete(() {
+      if (identical(_autoFillRun, run)) _autoFillRun = null;
+    });
+    return _autoFillRun = run;
+  }
+
+  /// Signed out: the copy and the QuickType entries go. A refresh still
+  /// under way publishes nothing more (its generation is over), and one
+  /// already sent to iOS reaches it before this "clear", which the native
+  /// side then lets win. Waiting for that refresh here could wait forever:
+  /// it may itself be what signs out (a rejected session during an upload).
+  Future<void> _clearAutoFill() async {
+    _autoFillGeneration++;
+    _autoFillDigest = null;
+    if (!CredentialProvider.supported) return;
+    try {
+      await CredentialProvider.clear();
+    } on Object catch (e) {
+      debugPrint('AutoFill: $e');
+    }
+  }
+
+  Future<void> _refreshAutoFill() async {
+    do {
+      _autoFillAgain = false;
+      final generation = _autoFillGeneration;
+      bool current() =>
+          generation == _autoFillGeneration && phase == Phase.unlocked;
+      try {
+        final pending = await _takeAutoFillInbox(current);
+        if (!current()) return;
+        final inVault = {for (final p in passkeys) p.passkey.credentialId};
+        final payload = autoFillPayload(
+          account: _autoFillAccount,
+          passkeys: [
+            for (final p in passkeys) (id: p.id, passkey: p.passkey),
+            // Not in the vault yet (offline, no writable vault): the website
+            // knows them already, so AutoFill must keep offering them.
+            for (final w in pending)
+              if (!inVault.contains(w.passkey.credentialId))
+                (id: w.id, passkey: w.passkey),
+          ],
+          accounts: [for (final i in items) (id: i.id, entry: i.entry)],
+        );
+        final digest = base64.encode(WebAuthn.hash(utf8.encode(payload)));
+        if (digest == _autoFillDigest) continue;
+        final published = await CredentialProvider.publish(payload);
+        if (!current()) return;
+        _autoFillDigest = published ? digest : null;
+      } on Object catch (e) {
+        debugPrint('AutoFill: $e');
+      }
+    } while (_autoFillAgain);
+  }
+
+  /// Passkeys made in the AutoFill extension go into the first writable
+  /// vault, the personal one if possible. Only those of the account signed
+  /// in now: after a change of account the others wait for theirs. One that
+  /// is already there (made again after an upload that got no answer) only
+  /// leaves the inbox. Returns this account's passkeys still waiting.
+  /// An unreadable inbox must not stop the copy from being updated.
+  Future<List<({String id, String account, PasskeyEntry passkey})>>
+  _takeAutoFillInbox(bool Function() current) async {
+    final account = _autoFillAccount;
+    List<({String id, String account, PasskeyEntry passkey})> inbox;
+    try {
+      inbox = await CredentialProvider.inbox();
+    } on Object catch (e) {
+      debugPrint('AutoFill inbox: $e');
+      return const [];
+    }
+    final waiting = [
+      for (final w in inbox)
+        // The first version did not mark them; it only ever had one account.
+        if (w.account == account || w.account.isEmpty) w,
+    ];
+    if (waiting.isEmpty || !current()) return waiting;
+    final writable = writableVaults
+      ..sort((a, b) => a.personal == b.personal ? 0 : (a.personal ? -1 : 1));
+    if (writable.isEmpty) return waiting;
+    final done = <String>[];
+    for (final w in waiting) {
+      if (!current()) break;
+      if (!hasPasskey(w.passkey)) {
+        try {
+          await addPasskey(w.passkey, vaultId: writable.first.id);
+        } on Object catch (e) {
+          // Offline: it stays in the inbox for the next time.
+          debugPrint('AutoFill inbox: $e');
+          continue;
+        }
+      }
+      done.add(w.id);
+    }
+    if (done.isNotEmpty && current()) {
+      await CredentialProvider.inboxDone(done);
+    }
+    return [
+      for (final w in waiting)
+        if (!done.contains(w.id)) w,
+    ];
+  }
 
   /// Stores a passkey that came from a backup or another server.
   Future<void> addPasskey(

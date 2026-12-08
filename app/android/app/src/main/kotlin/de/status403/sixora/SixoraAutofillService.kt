@@ -47,8 +47,12 @@ class SixoraAutofillService : AutofillService() {
         }
         val intent = Intent(this, AutofillActivity::class.java)
             .putParcelableArrayListExtra(AutofillActivity.EXTRA_IDS, ArrayList(found.ids))
-            .putExtra(AutofillActivity.EXTRA_DOMAIN, KnownBrowsers.trustedDomain(target, found.domain))
+            .putExtra(
+                AutofillActivity.EXTRA_DOMAIN,
+                KnownBrowsers.trustedDomain(this, target, found.domain),
+            )
             .putExtra(AutofillActivity.EXTRA_PACKAGE, target)
+            .putExtra(AutofillActivity.EXTRA_BROWSER, KnownBrowsers.isBrowser(this, target))
         // Mutable: Android adds the form's structure to the intent.
         val flags = PendingIntent.FLAG_CANCEL_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)

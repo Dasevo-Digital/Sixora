@@ -3583,7 +3583,7 @@ abstract class AppLocalizations {
   /// No description provided for @passkeysExplanation.
   ///
   /// In de, this message translates to:
-  /// **'Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt im Tresor und erreichen alle deine Geräte. Du sicherst und nutzt sie in der Sixora-Browser-Erweiterung und unter Android 14 und neuer.'**
+  /// **'Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt im Tresor und erreichen alle deine Geräte. Du sicherst und nutzt sie in der Sixora-Browser-Erweiterung, unter Android 14 und neuer und auf iPhone und iPad ab iOS 17.'**
   String get passkeysExplanation;
 
   /// No description provided for @passkeysEmpty.
@@ -3687,6 +3687,96 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Damit Apps und Browser Passkeys aus Sixora nutzen können, muss Sixora in den Android-Einstellungen als Anbieter ausgewählt sein.'**
   String get passkeysAndroidHint;
+
+  /// No description provided for @unreadableTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht lesbare Einträge'**
+  String get unreadableTitle;
+
+  /// No description provided for @unreadableIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Einträge liegen auf dem Server, lassen sich auf diesem Gerät aber nicht öffnen. Sixora lässt sie unverändert.'**
+  String get unreadableIntro;
+
+  /// No description provided for @unreadableNoVault.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Tresor dazu ist auf diesem Gerät nicht verfügbar.'**
+  String get unreadableNoVault;
+
+  /// No description provided for @unreadableWrongKey.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit einem anderen Schlüssel verschlüsselt, als dieses Gerät für den Tresor hat. Synchronisiere die anderen Geräte und bring Sixora überall auf den neuesten Stand.'**
+  String get unreadableWrongKey;
+
+  /// No description provided for @unreadableUnknownFormat.
+  ///
+  /// In de, this message translates to:
+  /// **'Stammt vermutlich von einer neueren Sixora-Version. Bring die App auf diesem Gerät auf den neuesten Stand.'**
+  String get unreadableUnknownFormat;
+
+  /// No description provided for @unreadableWhere.
+  ///
+  /// In de, this message translates to:
+  /// **'{vault} · geändert {date} · Kennung {id}'**
+  String unreadableWhere(String vault, String date, String id);
+
+  /// No description provided for @unknownVault.
+  ///
+  /// In de, this message translates to:
+  /// **'Unbekannter Tresor'**
+  String get unknownVault;
+
+  /// No description provided for @autofillOnIos.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktiv: Safari und andere Apps bieten Passkeys und Einmalcodes aus Sixora an.'**
+  String get autofillOnIos;
+
+  /// No description provided for @autofillOffIos.
+  ///
+  /// In de, this message translates to:
+  /// **'Sixora als Anbieter für Passkeys und Codes einschalten (Einstellungen → Allgemein → Automatisch ausfüllen & Passwörter).'**
+  String get autofillOffIos;
+
+  /// No description provided for @passkeysIosEnable.
+  ///
+  /// In de, this message translates to:
+  /// **'In iOS einschalten'**
+  String get passkeysIosEnable;
+
+  /// No description provided for @passkeysIosEnabled.
+  ///
+  /// In de, this message translates to:
+  /// **'In iOS eingeschaltet'**
+  String get passkeysIosEnabled;
+
+  /// No description provided for @passkeysIosHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Damit Safari und Apps Passkeys und Codes aus Sixora nutzen können, muss Sixora unter Einstellungen → Allgemein → Automatisch ausfüllen & Passwörter eingeschaltet sein.'**
+  String get passkeysIosHint;
+
+  /// No description provided for @autofillAppConfirmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto für diese App bestätigen'**
+  String get autofillAppConfirmTitle;
+
+  /// No description provided for @autofillAppConfirmBody.
+  ///
+  /// In de, this message translates to:
+  /// **'„{account}“ wurde in {app} noch nicht eingesetzt. Eine App kann sich als eine andere ausgeben. Setze den Code nur ein, wenn sie wirklich zu diesem Konto gehört. Sixora merkt sich deine Wahl auf diesem Gerät.'**
+  String autofillAppConfirmBody(String account, String app);
+
+  /// No description provided for @autofillAppConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Einsetzen und merken'**
+  String get autofillAppConfirm;
 }
 
 class _AppLocalizationsDelegate

@@ -1343,7 +1343,7 @@
   "passkey": "Passkey",
   "passkeys": "Passkeys",
   "passkeysHint": "Anmeldungen für Websites, Ende-zu-Ende-verschlüsselt",
-  "passkeysExplanation": "Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt im Tresor und erreichen alle deine Geräte. Du sicherst und nutzt sie in der Sixora-Browser-Erweiterung und unter Android 14 und neuer.",
+  "passkeysExplanation": "Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt im Tresor und erreichen alle deine Geräte. Du sicherst und nutzt sie in der Sixora-Browser-Erweiterung, unter Android 14 und neuer und auf iPhone und iPad ab iOS 17.",
   "passkeysEmpty": "Noch keine Passkeys",
   "passkeyCount": "{count, plural, =1{1 Passkey} other{{count} Passkeys}}",
   "@passkeyCount": {
@@ -1412,5 +1412,43 @@
   "passkeyOffline": "Server nicht erreichbar. Der Passkey wurde nicht gesichert.",
   "passkeysAndroidEnable": "In Android einschalten",
   "passkeysAndroidEnabled": "In Android eingeschaltet",
-  "passkeysAndroidHint": "Damit Apps und Browser Passkeys aus Sixora nutzen können, muss Sixora in den Android-Einstellungen als Anbieter ausgewählt sein."
+  "passkeysAndroidHint": "Damit Apps und Browser Passkeys aus Sixora nutzen können, muss Sixora in den Android-Einstellungen als Anbieter ausgewählt sein.",
+  "unreadableTitle": "Nicht lesbare Einträge",
+  "unreadableIntro": "Diese Einträge liegen auf dem Server, lassen sich auf diesem Gerät aber nicht öffnen. Sixora lässt sie unverändert.",
+  "unreadableNoVault": "Der Tresor dazu ist auf diesem Gerät nicht verfügbar.",
+  "unreadableWrongKey": "Mit einem anderen Schlüssel verschlüsselt, als dieses Gerät für den Tresor hat. Synchronisiere die anderen Geräte und bring Sixora überall auf den neuesten Stand.",
+  "unreadableUnknownFormat": "Stammt vermutlich von einer neueren Sixora-Version. Bring die App auf diesem Gerät auf den neuesten Stand.",
+  "unreadableWhere": "{vault} · geändert {date} · Kennung {id}",
+  "@unreadableWhere": {
+    "placeholders": {
+      "vault": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownVault": "Unbekannter Tresor",
+  "autofillOnIos": "Aktiv: Safari und andere Apps bieten Passkeys und Einmalcodes aus Sixora an.",
+  "autofillOffIos": "Sixora als Anbieter für Passkeys und Codes einschalten (Einstellungen → Allgemein → Automatisch ausfüllen & Passwörter).",
+  "passkeysIosEnable": "In iOS einschalten",
+  "passkeysIosEnabled": "In iOS eingeschaltet",
+  "passkeysIosHint": "Damit Safari und Apps Passkeys und Codes aus Sixora nutzen können, muss Sixora unter Einstellungen → Allgemein → Automatisch ausfüllen & Passwörter eingeschaltet sein.",
+  "autofillAppConfirmTitle": "Konto für diese App bestätigen",
+  "autofillAppConfirmBody": "„{account}“ wurde in {app} noch nicht eingesetzt. Eine App kann sich als eine andere ausgeben. Setze den Code nur ein, wenn sie wirklich zu diesem Konto gehört. Sixora merkt sich deine Wahl auf diesem Gerät.",
+  "@autofillAppConfirmBody": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autofillAppConfirm": "Einsetzen und merken"
 }

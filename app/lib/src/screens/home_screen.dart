@@ -632,6 +632,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _Banner(
                       icon: Icons.warning_amber,
                       text: t.undecryptableEntries(c.undecryptable),
+                      onTap: () => showUnreadable(context, c),
                     ),
                   Expanded(
                     child: RefreshIndicator(
@@ -915,10 +916,59 @@ class _LocalNoticeState extends State<_LocalNotice> {
   }
 }
 
+/// Which entries this device cannot read, where they are and why: the
+/// banner alone leaves the user guessing.
+Future<void> showUnreadable(BuildContext context, AppController c) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.unreadableTitle),
+        content: SizedBox(
+          width: 440,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Text(t.unreadableIntro),
+              const SizedBox(height: 8),
+              for (final e in c.unreadable)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.lock_outline),
+                  title: Text(switch (e.reason) {
+                    UnreadableReason.noVault => t.unreadableNoVault,
+                    UnreadableReason.wrongKey => t.unreadableWrongKey,
+                    UnreadableReason.unknownFormat => t.unreadableUnknownFormat,
+                  }),
+                  subtitle: Text(
+                    t.unreadableWhere(
+                      switch (c.vault(e.vaultId)?.name) {
+                        final String name when name.isNotEmpty => name,
+                        _ => t.unknownVault,
+                      },
+                      formatDate(e.updatedAt?.toLocal()),
+                      e.id.length > 8 ? e.id.substring(0, 8) : e.id,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(t.close),
+          ),
+        ],
+      ),
+    );
+
 class _Banner extends StatelessWidget {
-  const _Banner({required this.icon, required this.text});
+  const _Banner({required this.icon, required this.text, this.onTap});
   final IconData icon;
   final String text;
+
+  /// Shows the details, where there are any.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -934,6 +984,13 @@ class _Banner extends StatelessWidget {
         text,
         style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
       ),
+      trailing: onTap == null
+          ? null
+          : Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onErrorContainer,
+            ),
+      onTap: onTap,
     ),
   );
 }

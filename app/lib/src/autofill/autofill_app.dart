@@ -116,6 +116,9 @@ class _AutofillScreenState extends State<AutofillScreen> {
   final _search = TextEditingController();
   bool _busy = false;
 
+  /// Accounts confirmed for the asking app before, on this device.
+  Set<String>? _confirmed;
+
   @override
   void initState() {
     super.initState();
@@ -130,12 +133,48 @@ class _AutofillScreenState extends State<AutofillScreen> {
 
   /// An account that does not belong to the asking app or website needs a
   /// confirmation: a phishing page would otherwise get the code with one
-  /// tap.
+  /// tap. In an app, the confirmation is remembered for that app.
   Future<void> _fill(Item item, {required bool matching}) async {
     if (_busy) return;
-    if (!matching && !await _confirmMismatch(item)) return;
+    final request = widget.request;
+    if (!matching) {
+      if (request.isApp) {
+        if (!await _confirmApp(item)) return;
+        if (!mounted) return;
+        await AppScope.read(context).confirmAutofill(request.package!, item.id);
+      } else if (!await _confirmMismatch(item)) {
+        return;
+      }
+    }
     setState(() => _busy = true);
     await Autofill.fill(item.entry.code());
+  }
+
+  Future<bool> _confirmApp(Item item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.gpp_maybe_outlined),
+        title: Text(t.autofillAppConfirmTitle),
+        content: Text(
+          t.autofillAppConfirmBody(
+            item.entry.displayName,
+            widget.request.package!,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.autofillAppConfirm),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.cancel),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
   }
 
   Future<bool> _confirmMismatch(Item item) async {
@@ -174,7 +213,15 @@ class _AutofillScreenState extends State<AutofillScreen> {
         query.isEmpty ||
         i.entry.issuer.toLowerCase().contains(query) ||
         i.entry.account.toLowerCase().contains(query);
-    final choices = autofillChoices(c.items, widget.request);
+    final package = widget.request.package;
+    final confirmed = _confirmed ??= widget.request.isApp && package != null
+        ? c.autofillConfirmed(package)
+        : const <String>{};
+    final choices = autofillChoices(
+      c.items,
+      widget.request,
+      confirmed: confirmed,
+    );
     final matching = choices.matching.where(shown).toList();
     final others = choices.others.where(shown).toList();
     final label = widget.request.label;

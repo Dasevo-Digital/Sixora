@@ -2137,7 +2137,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passkeysExplanation =>
-      'Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt im Tresor und erreichen alle deine Geräte. Du sicherst und nutzt sie in der Sixora-Browser-Erweiterung und unter Android 14 und neuer.';
+      'Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt im Tresor und erreichen alle deine Geräte. Du sicherst und nutzt sie in der Sixora-Browser-Erweiterung, unter Android 14 und neuer und auf iPhone und iPad ab iOS 17.';
 
   @override
   String get passkeysEmpty => 'Noch keine Passkeys';
@@ -2218,4 +2218,60 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get passkeysAndroidHint =>
       'Damit Apps und Browser Passkeys aus Sixora nutzen können, muss Sixora in den Android-Einstellungen als Anbieter ausgewählt sein.';
+
+  @override
+  String get unreadableTitle => 'Nicht lesbare Einträge';
+
+  @override
+  String get unreadableIntro =>
+      'Diese Einträge liegen auf dem Server, lassen sich auf diesem Gerät aber nicht öffnen. Sixora lässt sie unverändert.';
+
+  @override
+  String get unreadableNoVault =>
+      'Der Tresor dazu ist auf diesem Gerät nicht verfügbar.';
+
+  @override
+  String get unreadableWrongKey =>
+      'Mit einem anderen Schlüssel verschlüsselt, als dieses Gerät für den Tresor hat. Synchronisiere die anderen Geräte und bring Sixora überall auf den neuesten Stand.';
+
+  @override
+  String get unreadableUnknownFormat =>
+      'Stammt vermutlich von einer neueren Sixora-Version. Bring die App auf diesem Gerät auf den neuesten Stand.';
+
+  @override
+  String unreadableWhere(String vault, String date, String id) {
+    return '$vault · geändert $date · Kennung $id';
+  }
+
+  @override
+  String get unknownVault => 'Unbekannter Tresor';
+
+  @override
+  String get autofillOnIos =>
+      'Aktiv: Safari und andere Apps bieten Passkeys und Einmalcodes aus Sixora an.';
+
+  @override
+  String get autofillOffIos =>
+      'Sixora als Anbieter für Passkeys und Codes einschalten (Einstellungen → Allgemein → Automatisch ausfüllen & Passwörter).';
+
+  @override
+  String get passkeysIosEnable => 'In iOS einschalten';
+
+  @override
+  String get passkeysIosEnabled => 'In iOS eingeschaltet';
+
+  @override
+  String get passkeysIosHint =>
+      'Damit Safari und Apps Passkeys und Codes aus Sixora nutzen können, muss Sixora unter Einstellungen → Allgemein → Automatisch ausfüllen & Passwörter eingeschaltet sein.';
+
+  @override
+  String get autofillAppConfirmTitle => 'Konto für diese App bestätigen';
+
+  @override
+  String autofillAppConfirmBody(String account, String app) {
+    return '„$account“ wurde in $app noch nicht eingesetzt. Eine App kann sich als eine andere ausgeben. Setze den Code nur ein, wenn sie wirklich zu diesem Konto gehört. Sixora merkt sich deine Wahl auf diesem Gerät.';
+  }
+
+  @override
+  String get autofillAppConfirm => 'Einsetzen und merken';
 }

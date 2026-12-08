@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let backupFolder = BackupFolder()
   private let privacyCover = PrivacyCover()
+  private let credentials = CredentialBridge()
 
   override func application(
     _ application: UIApplication,
@@ -21,6 +22,9 @@ import UniformTypeIdentifiers
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SixoraPrivacy") {
       privacyCover.register(registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SixoraCredentials") {
+      credentials.register(registrar.messenger())
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SixoraClipboard") {
       let channel = FlutterMethodChannel(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:sixora_core/sixora_core.dart';
 
 import '../autofill/autofill.dart';
+import '../platform/credential_provider.dart';
 import '../data/app_controller.dart';
 import '../data/biometric_vault.dart';
 import '../data/local_store.dart';
@@ -267,7 +269,8 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(t.activityHint),
                 onTap: () => _open(context, const AuditScreen()),
               ),
-              if (Platform.isAndroid) const _AutofillTile(),
+              if (Platform.isAndroid || CredentialProvider.supported)
+                const _AutofillTile(),
               if (DesktopShell.supported) ...[
                 SectionTitle(t.sectionDesktop),
                 SwitchListTile(
@@ -721,7 +724,8 @@ class SettingsScreen extends StatelessWidget {
 
 /// macOS: offers to open otpauth:// links with Sixora, as long as another
 /// app (usually Apple's Passwords) gets them.
-/// Android: Sixora as the autofill service, for one-time code fields.
+/// Sixora in other apps: on Android the autofill service for one-time code
+/// fields, on iOS the AutoFill provider for passkeys and codes.
 class _AutofillTile extends StatefulWidget {
   const _AutofillTile();
 
@@ -739,7 +743,9 @@ class _AutofillTileState extends State<_AutofillTile> {
   }
 
   Future<void> _load() async {
-    final status = await Autofill.status();
+    final status = Platform.isIOS
+        ? await CredentialProvider.status()
+        : await Autofill.status();
     if (mounted) setState(() => _status = status);
   }
 
@@ -750,7 +756,11 @@ class _AutofillTileState extends State<_AutofillTile> {
     return ListTile(
       leading: const Icon(Icons.password),
       title: Text(t.autofill),
-      subtitle: Text(status.enabled ? t.autofillOn : t.autofillOff),
+      subtitle: Text(
+        Platform.isIOS
+            ? (status.enabled ? t.autofillOnIos : t.autofillOffIos)
+            : (status.enabled ? t.autofillOn : t.autofillOff),
+      ),
       isThreeLine: !status.enabled,
       trailing: status.enabled
           ? Icon(
@@ -760,7 +770,13 @@ class _AutofillTileState extends State<_AutofillTile> {
           : FilledButton.tonal(
               onPressed: () async {
                 try {
-                  await Autofill.enable();
+                  if (Platform.isIOS) {
+                    if (await CredentialProvider.enable() && context.mounted) {
+                      unawaited(AppScope.read(context).refreshAutoFill());
+                    }
+                  } else {
+                    await Autofill.enable();
+                  }
                 } on PlatformException catch (e) {
                   if (context.mounted) {
                     showMessage(context, t.notChanged(e.message ?? e.code));

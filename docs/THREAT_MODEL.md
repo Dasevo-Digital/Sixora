@@ -39,6 +39,25 @@ die Verfügbarkeit und Vollständigkeit verschlüsselter Tresordaten.
   und Release-Zertifikat auf der mitgelieferten Liste stehen. Andere Apps müssen
   von der Website per Digital Asset Links freigegeben sein. Jede Nutzung verlangt
   Biometrie oder das Master-Passwort.
+- **Autofill unter Android:** Eine Website gilt nur, wenn ein Browser fragt,
+  dessen Signaturzertifikat auf Googles Liste für Passkey-Anbieter steht.
+  Eine App gilt nie allein wegen ihres Paketnamens als passend: Das erste
+  Einsetzen eines Kontos in eine App verlangt eine Rückfrage, danach merkt
+  sich das Gerät Konto und Paketnamen. Das Zertifikat der App kann Sixora
+  ohne die Berechtigung, alle Apps zu sehen, nicht lesen. Eine App, die
+  später unter demselben Namen mit anderer Signatur installiert wird, erbt
+  diese Bestätigung deshalb.
+- **AutoFill unter iOS:** Die AutoFill-Erweiterung erreicht den Tresor nicht.
+  Solange Sixora in den iOS-Einstellungen als Anbieter eingeschaltet ist, legt
+  die entsperrte App eine Kopie der Passkeys und zeitbasierten Konten in die
+  App-Gruppe. Diese Kopie ist an einen Schlüssel im Secure Enclave
+  verschlüsselt, den nur Face ID, Touch ID oder der Gerätecode freigibt und der
+  das Gerät nicht verlassen kann. Ausgeschaltet oder abgemeldet, wird sie
+  gelöscht. Jede Nutzung verlangt diese Bestätigung. Für die Vorschläge in der
+  Leiste über der Tastatur kennt iOS Website und Benutzername jedes Passkeys
+  im Klartext, nicht aber seine Schlüssel. In der Erweiterung angelegte
+  Passkeys warten in einem eigenen Eingang, an einen Secure-Enclave-Schlüssel
+  ohne Abfrage verschlüsselt, bis die App sie in den Tresor lädt.
 - **Lokale Verbindung zur Desktop-App:** Die App lauscht auf 127.0.0.1; jedes
   Programm des Rechners, auch anderer Benutzerkonten, kann sie erreichen. Sie
   verrät dort weder Server noch Konto (nur ein Prüfwert wird verglichen),

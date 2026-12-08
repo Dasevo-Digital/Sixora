@@ -38,6 +38,7 @@ abstract final class Autofill {
     return AutofillRequest(
       domain: r?['domain'] as String?,
       package: r?['package'] as String?,
+      browser: r?['browser'] == true,
     );
   }
 
@@ -51,32 +52,52 @@ abstract final class Autofill {
 
 /// The app or website whose field is to be filled.
 class AutofillRequest {
-  const AutofillRequest({this.domain, this.package});
+  const AutofillRequest({this.domain, this.package, this.browser = false});
 
-  /// Website in a browser, e.g. `github.com`.
+  /// Website in a browser whose signing certificate Android has checked,
+  /// e.g. `github.com`.
   final String? domain;
 
   /// Android package of the app, e.g. `com.github.android`.
   final String? package;
 
+  /// The package is a browser: its name says nothing about the service.
+  final bool browser;
+
   /// For the title: the website if there is one, else the app.
   String get label => (domain?.isNotEmpty ?? false) ? domain! : package ?? '';
 
-  /// Which accounts belong to the asking app or website.
-  ServiceMatch get service => ServiceMatch(domain: domain, package: package);
+  bool get _hasDomain => domain?.isNotEmpty ?? false;
+
+  /// An app (not a browser) asks for itself.
+  bool get isApp => !_hasDomain && !browser && (package?.isNotEmpty ?? false);
+
+  /// Which accounts belong to the asking app or website by name.
+  ServiceMatch get service => _hasDomain
+      ? ServiceMatch(domain: domain)
+      : ServiceMatch(package: browser ? null : package);
 
   Set<String> get words => service.words;
 
-  bool matches(OtpEntry entry) => service.matches(entry);
+  /// A checked website names the service. An app's package does not prove
+  /// anything: any app can pick a free name with "github" in it.
+  bool matches(OtpEntry entry) => _hasDomain && service.matches(entry);
+
+  /// Only for the order: the app's name sounds like the account.
+  bool suggests(OtpEntry entry) => isApp && service.matches(entry);
 }
 
-/// Accounts for the picker: the matching ones first, then the rest. HOTP
-/// is left out: using its code moves the counter, which needs the server.
+/// Accounts for the picker: the matching ones first (by the website, or
+/// confirmed for this app before), then the rest, those whose name sounds
+/// like the app at the top. HOTP is left out: using its code moves the
+/// counter, which needs the server.
 ({List<Item> matching, List<Item> others}) autofillChoices(
   List<Item> items,
-  AutofillRequest request,
-) {
-  final service = request.service;
+  AutofillRequest request, {
+  Set<String> confirmed = const {},
+}) {
+  bool matching(Item i) =>
+      request.matches(i.entry) || (request.isApp && confirmed.contains(i.id));
   final usable = [
     for (final i in items)
       if (i.entry.type != OtpType.hotp) i,
@@ -84,11 +105,13 @@ class AutofillRequest {
   return (
     matching: [
       for (final i in usable)
-        if (service.matches(i.entry)) i,
+        if (matching(i)) i,
     ],
     others: [
       for (final i in usable)
-        if (!service.matches(i.entry)) i,
+        if (!matching(i) && request.suggests(i.entry)) i,
+      for (final i in usable)
+        if (!matching(i) && !request.suggests(i.entry)) i,
     ],
   );
 }

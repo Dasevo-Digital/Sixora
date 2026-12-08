@@ -109,15 +109,18 @@ die Prüfsummen aller Dateien.
   brauchen den Server.
 - **Autofill (Android 8 und neuer):** In Feldern für Einmal-Codes anderer
   Apps und Websites erscheint „Code aus Sixora einfügen“. Ein kleines
-  Sixora-Fenster entsperrt, zeigt passende Konten zuerst (nach App bzw.
-  Website) und setzt den aktuellen Code ein. Einschalten unter
-  Einstellungen → „Codes in anderen Apps einfügen“. Android erlaubt nur
-  einen Autofill-Dienst; ein Passwort-Manager, der ihn stellt, wird dabei
-  ersetzt. Browser wie Chrome reichen Websites nur weiter, wenn dort
-  „Autofill mit einem anderen Dienst“ eingeschaltet ist. Die Website zählt
-  nur, wenn ein bekannter Browser fragt; ein Konto, das nicht erkennbar
-  passt, setzt Sixora erst nach einer Rückfrage ein (Schutz vor
-  nachgemachten Anmeldeseiten).
+  Sixora-Fenster entsperrt, zeigt passende Konten zuerst und setzt den
+  aktuellen Code ein. Einschalten unter Einstellungen → „Codes in anderen
+  Apps einfügen“. Android erlaubt nur einen Autofill-Dienst; ein
+  Passwort-Manager, der ihn stellt, wird dabei ersetzt. Browser wie Chrome
+  reichen Websites nur weiter, wenn dort „Autofill mit einem anderen
+  Dienst“ eingeschaltet ist. Die Website zählt nur, wenn ein bekannter
+  Browser mit seinem echten Signaturzertifikat fragt (Googles Liste für
+  Passkey-Anbieter). Eine App gilt nie allein wegen ihres Namens als
+  passend: Das erste Einsetzen eines Kontos in eine App verlangt eine
+  Rückfrage, danach merkt sich das Gerät die Wahl. Auch ein Konto, das
+  nicht erkennbar zur Website passt, setzt Sixora erst nach einer Rückfrage
+  ein (Schutz vor nachgemachten Anmeldeseiten und Apps).
 - **Browser-Erweiterung** für Firefox, Safari und Chromium-Browser (Chrome,
   Edge, Opera, Brave, Vivaldi): zeigt die Codes, kopiert sie und setzt sie
   in das Code-Feld der Seite ein, passende Konten zuerst; bei anderen fragt

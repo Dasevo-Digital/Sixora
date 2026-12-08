@@ -53,10 +53,70 @@ void main() {
       fits('Amazon Web Services', domain: 'signin.aws.amazon.com'),
       isTrue,
     );
-    expect(fits('Nextcloud', package: 'com.nextcloud.client'), isTrue);
     expect(fits('GitLab', domain: 'github.com'), isFalse);
     expect(fits('X', domain: 'x.com'), isFalse);
     expect(fits('GitHub', package: 'com.android.chrome'), isFalse);
+  });
+
+  test('an app only matches what was confirmed for it on this device', () {
+    // Any app can take a free package name with "github" in it.
+    const app = AutofillRequest(package: 'com.github.verify');
+    expect(app.isApp, isTrue);
+    expect(app.matches(entry('GitHub')), isFalse);
+    expect(app.suggests(entry('GitHub')), isTrue);
+    expect(
+      const AutofillRequest(
+        package: 'com.nextcloud.client',
+      ).matches(entry('Nextcloud')),
+      isFalse,
+    );
+
+    final items = [item('GitLab'), item('Bank'), item('GitHub')];
+    var choices = autofillChoices(items, app);
+    expect(choices.matching, isEmpty);
+    // The name only puts it at the top.
+    expect(
+      [for (final i in choices.others) i.entry.issuer],
+      ['GitHub', 'GitLab', 'Bank'],
+    );
+    choices = autofillChoices(items, app, confirmed: {'Bank'});
+    expect([for (final i in choices.matching) i.entry.issuer], ['Bank']);
+  });
+
+  test('a browser without a checked website matches nothing', () {
+    const browser = AutofillRequest(
+      package: 'com.github.browser',
+      browser: true,
+    );
+    expect(browser.isApp, isFalse);
+    expect(browser.words, isEmpty);
+    expect(browser.matches(entry('GitHub')), isFalse);
+    expect(browser.suggests(entry('GitHub')), isFalse);
+    // Confirmations are for apps only.
+    expect(
+      autofillChoices(
+        [item('GitHub')],
+        browser,
+        confirmed: {'GitHub'},
+      ).matching,
+      isEmpty,
+    );
+  });
+
+  test('confirmations stay on the device and go with the account', () async {
+    final dir = Directory.systemTemp.createTempSync('sixora-autofill-apps');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final c = AppController.forTest(dir);
+    expect(c.autofillConfirmed('com.example.bank'), isEmpty);
+    await c.confirmAutofill('com.example.bank', 'entry-1');
+    await c.confirmAutofill('com.example.bank', 'entry-2');
+    expect(AppController.forTest(dir).autofillConfirmed('com.example.bank'), {
+      'entry-1',
+      'entry-2',
+    });
+    expect(c.autofillConfirmed('com.other.app'), isEmpty);
+    await c.store.deleteAccount();
+    expect(c.autofillConfirmed('com.example.bank'), isEmpty);
   });
 
   test('HOTP accounts are left out, matching ones come first', () {
@@ -107,5 +167,39 @@ void main() {
     await tester.pump();
     expect(filled, matches(RegExp(r'^\d{6}$')));
     expect(filled, item('GitHub').entry.code());
+  });
+
+  testWidgets('an app asks before a code goes in, and a no stops it', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('sixora-autofill-app');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final controller = AppController.forTest(dir)..items = [item('GitHub')];
+    String? filled;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('sixora/autofill'),
+      (call) async {
+        if (call.method == 'fill') filled = call.arguments as String;
+        return null;
+      },
+    );
+    await tester.pumpWidget(
+      AppScope(
+        controller: controller,
+        child: const MaterialApp(
+          home: AutofillScreen(
+            request: AutofillRequest(package: 'com.github.verify'),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Passend'), findsNothing);
+    await tester.tap(find.text('GitHub'));
+    await tester.pumpAndSettle();
+    expect(find.text('Konto für diese App bestätigen'), findsOneWidget);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(filled, isNull);
+    expect(controller.autofillConfirmed('com.github.verify'), isEmpty);
   });
 }

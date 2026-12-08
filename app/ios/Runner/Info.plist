@@ -34,7 +34,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Sixora</string>
+	<string>$(SIXORA_DISPLAY_NAME)</string>
+	<key>SixoraAppGroup</key>
+	<string>$(SIXORA_APP_GROUP)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

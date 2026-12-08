@@ -2148,7 +2148,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get passkeysExplanation =>
-      'Como tus códigos, las llaves de acceso se guardan con cifrado de extremo a extremo en tu caja fuerte y llegan a todos tus dispositivos. Las guardas y las usas en la extensión de navegador de Sixora y en Android 14 o posterior.';
+      'Como tus códigos, las llaves de acceso se guardan con cifrado de extremo a extremo en tu caja fuerte y llegan a todos tus dispositivos. Las guardas y las usas en la extensión de navegador de Sixora, en Android 14 o posterior y en iPhone y iPad a partir de iOS 17.';
 
   @override
   String get passkeysEmpty => 'Aún no hay llaves de acceso';
@@ -2229,4 +2229,60 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get passkeysAndroidHint =>
       'Para que las apps y los navegadores usen llaves de acceso de Sixora, debe estar elegido como proveedor en los ajustes de Android.';
+
+  @override
+  String get unreadableTitle => 'Entradas ilegibles';
+
+  @override
+  String get unreadableIntro =>
+      'Estas entradas están en el servidor, pero no se pueden abrir en este dispositivo. Sixora no las modifica.';
+
+  @override
+  String get unreadableNoVault =>
+      'Su bóveda no está disponible en este dispositivo.';
+
+  @override
+  String get unreadableWrongKey =>
+      'Cifrada con una clave distinta de la que este dispositivo tiene para la bóveda. Sincroniza tus otros dispositivos y actualiza Sixora en todos.';
+
+  @override
+  String get unreadableUnknownFormat =>
+      'Probablemente procede de una versión más reciente de Sixora. Actualiza la app en este dispositivo.';
+
+  @override
+  String unreadableWhere(String vault, String date, String id) {
+    return '$vault · modificada $date · ID $id';
+  }
+
+  @override
+  String get unknownVault => 'Bóveda desconocida';
+
+  @override
+  String get autofillOnIos =>
+      'Activo: Safari y otras apps ofrecen llaves de acceso y códigos de un solo uso de Sixora.';
+
+  @override
+  String get autofillOffIos =>
+      'Activa Sixora como proveedor de llaves de acceso y códigos (Ajustes → General → Autorrelleno y contraseñas).';
+
+  @override
+  String get passkeysIosEnable => 'Activar en iOS';
+
+  @override
+  String get passkeysIosEnabled => 'Activado en iOS';
+
+  @override
+  String get passkeysIosHint =>
+      'Para que Safari y las apps usen llaves de acceso y códigos de Sixora, debe estar activado en Ajustes → General → Autorrelleno y contraseñas.';
+
+  @override
+  String get autofillAppConfirmTitle => 'Confirmar la cuenta para esta app';
+
+  @override
+  String autofillAppConfirmBody(String account, String app) {
+    return '«$account» aún no se ha usado en $app. Una app puede hacerse pasar por otra. Inserta el código solo si de verdad pertenece a esta cuenta. Sixora recordará tu elección en este dispositivo.';
+  }
+
+  @override
+  String get autofillAppConfirm => 'Insertar y recordar';
 }

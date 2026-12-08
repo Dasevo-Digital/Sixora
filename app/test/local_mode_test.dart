@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -8,6 +10,7 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'package:sixora/src/data/app_controller.dart';
 import 'package:sixora/src/data/local_server.dart';
 import 'package:sixora/src/data/local_store.dart';
+import 'package:sixora/src/platform/credential_provider.dart';
 import 'package:sixora_core/sixora_core.dart';
 import 'package:sixora_server/sixora_server.dart';
 
@@ -195,6 +198,217 @@ void main() {
     );
     await itemsLoaded(c, 2);
     expect(issuers(), ['GitHub', 'GitLab']);
+  });
+
+  group('iOS AutoFill', () {
+    final calls = <String>[];
+    var inbox = <Map<String, Object?>>[];
+    Completer<bool>? publishGate;
+
+    Map<String, Object?> made(String id, String rpId, {String? account}) => {
+      ...WebAuthn.create(
+        rpId: rpId,
+        rpName: rpId,
+        userHandle: 'dXNlcg',
+        userName: 'alice',
+        displayName: 'Alice',
+      ).toJson(),
+      'id': id,
+      'account': ?account,
+    };
+
+    setUp(() {
+      CredentialProvider.debugSupported = true;
+      calls.clear();
+      inbox = [];
+      publishGate = null;
+      CredentialProvider.debugCalls = (method, arguments) async {
+        calls.add(method);
+        switch (method) {
+          case 'inbox':
+            return jsonEncode(inbox);
+          case 'inboxDone':
+            final ids = (arguments! as List).cast<String>();
+            inbox = [
+              for (final m in inbox)
+                if (!ids.contains(m['id'])) m,
+            ];
+            return null;
+          case 'publish':
+            return await (publishGate?.future ?? Future.value(true));
+        }
+        return null;
+      };
+    });
+
+    tearDown(() {
+      CredentialProvider.debugSupported = null;
+      CredentialProvider.debugCalls = null;
+    });
+
+    test('takes only the passkeys of the account signed in', () async {
+      await startLocal();
+      final mine = '${c.cached!.server}#${c.cached!.account.id}';
+      inbox = [
+        made('mine', 'mine.example', account: mine),
+        made('other', 'other.example', account: 'https://elsewhere/#bob'),
+        made('first-version', 'old.example'),
+      ];
+      await c.refreshAutoFill();
+      await c.refreshAutoFill();
+
+      expect([for (final p in c.passkeys) p.passkey.rpId]..sort(), [
+        'mine.example',
+        'old.example',
+      ]);
+      expect([for (final m in inbox) m['id']], ['other']);
+      expect(calls, contains('publish'));
+    });
+
+    test('signing out does not wait for a publish under way', () async {
+      await startLocal();
+      await c.refreshAutoFill();
+      calls.clear();
+      publishGate = Completer<bool>();
+      await c.saveEntry(
+        OtpEntry(issuer: 'Neu', account: 'a', secret: 'JBSWY3DPEHPK3PXP'),
+        vaultId: c.vaults.first.id,
+      );
+      for (var i = 0; !calls.contains('publish') && i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(calls, contains('publish'));
+
+      // The publish was sent first; "clear" follows it, and the native side
+      // lets the later "clear" win.
+      await c.logout().timeout(const Duration(seconds: 5));
+      expect(calls.indexOf('clear'), greaterThan(calls.indexOf('publish')));
+      expect(c.phase, Phase.setup);
+      publishGate!.complete(true);
+    });
+
+    test('a rejected session during the upload signs out, not hangs', () async {
+      await c.register(
+        server: remoteUrl,
+        serverName: 'Test',
+        username: 'anna',
+        password: 'server-master-password',
+        inviteCode: setupCode,
+      );
+      await c.enter();
+      await vaultsLoaded(c);
+      c.pauseSync();
+      final mine = '${c.cached!.server}#${c.cached!.account.id}';
+      inbox = [made('new', 'new.example', account: mine)];
+      // Signed out elsewhere: the next request gets 401.
+      remoteApp.db.execute('DELETE FROM sessions');
+
+      await c.refreshAutoFill().timeout(const Duration(seconds: 10));
+      for (var i = 0; c.phase != Phase.setup && i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(c.phase, Phase.setup);
+      expect(calls, contains('clear'));
+    });
+
+    test('a passkey that could not be uploaded stays in AutoFill', () async {
+      await c.register(
+        server: remoteUrl,
+        serverName: 'Test',
+        username: 'anna',
+        password: 'server-master-password',
+        inviteCode: setupCode,
+      );
+      await c.enter();
+      await vaultsLoaded(c);
+      c.pauseSync();
+      final mine = '${c.cached!.server}#${c.cached!.account.id}';
+      final passkey = made('offline', 'offline.example', account: mine);
+      inbox = [passkey];
+      final published = <String>[];
+      final fake = CredentialProvider.debugCalls!;
+      CredentialProvider.debugCalls = (method, arguments) {
+        if (method == 'publish') published.add(arguments! as String);
+        return fake(method, arguments);
+      };
+      // The server is gone: the upload fails.
+      await remote.close(force: true);
+
+      await c.refreshAutoFill();
+      expect(inbox, hasLength(1), reason: 'it waits for the next time');
+      final copy = jsonDecode(published.last) as Map<String, Object?>;
+      expect([
+        for (final p in copy['passkeys']! as List) (p as Map)['credentialId'],
+      ], contains(passkey['credentialId']));
+    });
+  });
+
+  test('unreadable entries say where they are and why', () async {
+    await c.register(
+      server: remoteUrl,
+      serverName: 'Test',
+      username: 'anna',
+      password: 'server-master-password',
+      inviteCode: setupCode,
+    );
+    await c.enter();
+    await vaultsLoaded(c);
+    c.pauseSync();
+    final vault = c.vaults.single;
+    var seq = int.parse(
+      remoteApp.db
+              .select("SELECT value FROM meta WHERE key = 'seq'")
+              .first['value']
+          as String,
+    );
+    Future<void> put(String id, String data) async {
+      seq++;
+      remoteApp.db.execute(
+        'INSERT INTO entries (id, vault_id, data, revision, deleted, seq, '
+        'updated_at, updated_by) VALUES (?, ?, ?, 1, 0, ?, ?, ?)',
+        [id, vault.id, data, seq, '2026-11-12T08:30:00Z', ''],
+      );
+      remoteApp.db.execute("UPDATE meta SET value = ? WHERE key = 'seq'", [
+        '$seq',
+      ]);
+    }
+
+    String aad(String id) => 'sixora-entry|${vault.id}|$id';
+    await put(
+      'wrongkey-1',
+      await VaultCrypto.encryptString(
+        VaultCrypto.randomBytes(32),
+        '{}',
+        aad: aad('wrongkey-1'),
+      ),
+    );
+    await put(
+      'newer-1',
+      await VaultCrypto.encryptString(
+        vault.key,
+        '["sixora-note", 1, {}]',
+        aad: aad('newer-1'),
+      ),
+    );
+    await put('envelope-1', base64.encode([9, ...List.filled(48, 0)]));
+    await c.sync();
+
+    final why = {for (final e in c.unreadable) e.id: e.reason};
+    expect(why, {
+      'wrongkey-1': UnreadableReason.wrongKey,
+      'newer-1': UnreadableReason.unknownFormat,
+      'envelope-1': UnreadableReason.unknownFormat,
+    });
+    expect(c.undecryptable, 3);
+    expect(
+      c.unreadable.first.updatedAt?.toUtc(),
+      DateTime.utc(2026, 11, 12, 8, 30),
+    );
+    expect(c.unreadable.every((e) => e.vaultId == vault.id), isTrue);
+
+    // Locked, nothing about them stays in memory.
+    c.lock();
+    expect(c.unreadable, isEmpty);
   });
 
   test('an iPhone keeps passkeys without listing them', () async {

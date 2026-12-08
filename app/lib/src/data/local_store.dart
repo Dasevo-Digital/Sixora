@@ -249,7 +249,22 @@ class LocalStore {
 
   Future<void> deleteAccount() async {
     if (_account.existsSync()) await _account.delete();
+    if (_autofillApps.existsSync()) await _autofillApps.delete();
   }
+
+  /// Android autofill: which accounts the user has confirmed for which app
+  /// (package → entry ids), on this device only.
+  File get _autofillApps => File(p.join(dir.path, 'autofill_apps.json'));
+
+  Map<String, Set<String>> loadAutofillApps() => {
+    for (final MapEntry(:key, :value) in (_read(_autofillApps) ?? {}).entries)
+      if (value is List) key: {...value.whereType<String>()},
+  };
+
+  Future<void> saveAutofillApps(Map<String, Set<String>> apps) =>
+      _write(_autofillApps, {
+        for (final MapEntry(:key, :value) in apps.entries) key: [...value],
+      });
 
   AppSettings loadSettings() {
     final json = _read(_settings);
