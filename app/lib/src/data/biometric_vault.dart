@@ -159,16 +159,11 @@ class BiometricVault {
 
   /// The system dialog offers the Sixora master password as fallback, not
   /// the device password: the master password is the key to the vault, the
-  /// device password only unlocks the device.
+  /// device password only unlocks the device. On iOS and macOS the system
+  /// names the cancel button itself.
   static List<AuthMessages> get _messages => [
-    IOSAuthMessages(
-      localizedFallbackTitle: t.masterPassword,
-      cancelButton: t.cancel,
-    ),
-    MacOSAuthMessages(
-      localizedFallbackTitle: t.masterPassword,
-      cancelButton: t.cancel,
-    ),
+    IOSAuthMessages(localizedFallbackTitle: t.masterPassword),
+    MacOSAuthMessages(localizedFallbackTitle: t.masterPassword),
     AndroidAuthMessages(
       signInTitle: t.unlockSixora,
       cancelButton: t.masterPassword,
