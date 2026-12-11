@@ -297,6 +297,15 @@ funktionieren weiter, nur ohne die jeweils neuen Funktionen.
 
 ## Server
 
+### 0.1.9 – 11.12.2026
+- Steuerzeichen wie Zeilenumbrüche und unsichtbare Richtungszeichen
+  erscheinen im Protokoll und in der Audit-Liste jetzt sichtbar als
+  `\u{…}`. Bisher übernahm der Server den Benutzernamen eines
+  fehlgeschlagenen Anmeldeversuchs unverändert; wer einen Namen mit
+  Zeilenumbruch schickte, konnte so eine gefälschte Protokollzeile
+  einschleusen oder Text verdreht anzeigen lassen.
+- Bibliotheken auf die aktuellen Fehlerbehebungs-Versionen.
+
 ### 0.1.8 – 04.11.2026
 - Das Server-Image baut mit Dart 3.13.7 statt 3.12.2. Es enthält ein
   Sicherheitsupdate der TLS-Bibliothek, die kompromittierte
