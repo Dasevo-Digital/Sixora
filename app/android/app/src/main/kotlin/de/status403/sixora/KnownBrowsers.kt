@@ -88,8 +88,19 @@ object KnownBrowsers {
         wanted != null && signers.any { it.uppercase() in wanted }
 
     /**
+     * SHA-256 of the certificate the app was first signed with; a proven
+     * key rotation keeps it. Null if the app has several signers. A
+     * confirmation for an app holds only for this certificate: an app
+     * installed later under the same name but signed by someone else gets
+     * none of them.
+     */
+    fun originalSigner(context: Context, packageName: String): String? =
+        signers(context, packageName).firstOrNull()
+
+    /**
      * SHA-256 of the signing certificates, including those of a proven key
-     * rotation, as Android's credential manager checks them.
+     * rotation, as Android's credential manager checks them. The original
+     * one comes first.
      */
     private fun signers(context: Context, packageName: String): List<String> = try {
         val manager = context.packageManager

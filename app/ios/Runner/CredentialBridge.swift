@@ -52,10 +52,19 @@ final class CredentialBridge {
       publish(payload, result)
     case "clear":
       epoch += 1
-      CredentialVault.removeCopy()
+      let copyGone = CredentialVault.removeCopy()
       Task {
-        await CredentialIdentities.removeAll()
-        DispatchQueue.main.async { result(nil) }
+        let identitiesGone = await CredentialIdentities.removeAll()
+        DispatchQueue.main.async {
+          if copyGone && identitiesGone {
+            result(nil)
+          } else {
+            // The app says so and tries again at the next start.
+            result(
+              FlutterError(
+                code: "clear", message: copyGone ? "identities" : "copy", details: nil))
+          }
+        }
       }
     case "inbox":
       do {

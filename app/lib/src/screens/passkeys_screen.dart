@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -85,7 +86,18 @@ class _PasskeysScreenState extends State<PasskeysScreen>
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(t.passkeysExplanation),
+            child: Text(
+              [
+                t.passkeysExplanation,
+                if (!c.isLocal) t.passkeysSynced,
+                if (Platform.isIOS)
+                  t.passkeysUseIos
+                else if (Platform.isAndroid)
+                  t.passkeysUseAndroid
+                else
+                  t.passkeysUseDesktop,
+              ].join(' '),
+            ),
           ),
           if (_android.supported)
             ListTile(

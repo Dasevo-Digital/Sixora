@@ -284,4 +284,31 @@ void main() {
       isTrue,
     );
   });
+
+  test('a user name cannot fake lines in the log', () async {
+    await h.stop();
+    final lines = <String>[];
+    await h.start(log: lines.add);
+    final alice = await TestUser.register(h, 'alice');
+    await expectLater(
+      h.api().login(
+        username: 'mallory\naudit login user=alice\u202e',
+        authKey: base64.encode(List.filled(32, 2)),
+        device: testDevice,
+      ),
+      throwsA(isA<ApiException>()),
+    );
+    final failed = lines.where((l) => l.contains('login_failed')).toList();
+    expect(failed, hasLength(1));
+    expect(failed.single, isNot(contains('\n')));
+    expect(failed.single, isNot(contains('\u202e')));
+    expect(
+      failed.single,
+      contains(r'mallory\u{a}audit login user=alice\u{202e}'),
+    );
+    final events = await alice.api.adminAudit();
+    final event = events.firstWhere((e) => e.event == 'login_failed');
+    expect(event.detail, isNot(contains('\n')));
+    expect(printableForLog('Gerät (ios)'), 'Gerät (ios)');
+  });
 }

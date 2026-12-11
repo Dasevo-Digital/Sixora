@@ -141,7 +141,10 @@ class _AutofillScreenState extends State<AutofillScreen> {
       if (request.isApp) {
         if (!await _confirmApp(item)) return;
         if (!mounted) return;
-        await AppScope.read(context).confirmAutofill(request.package!, item.id);
+        final app = request.appKey;
+        if (app != null) {
+          await AppScope.read(context).confirmAutofill(app, item.id);
+        }
       } else if (!await _confirmMismatch(item)) {
         return;
       }
@@ -213,9 +216,9 @@ class _AutofillScreenState extends State<AutofillScreen> {
         query.isEmpty ||
         i.entry.issuer.toLowerCase().contains(query) ||
         i.entry.account.toLowerCase().contains(query);
-    final package = widget.request.package;
-    final confirmed = _confirmed ??= widget.request.isApp && package != null
-        ? c.autofillConfirmed(package)
+    final app = widget.request.appKey;
+    final confirmed = _confirmed ??= app != null
+        ? c.autofillConfirmed(app)
         : const <String>{};
     final choices = autofillChoices(
       c.items,

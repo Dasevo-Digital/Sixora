@@ -21,6 +21,9 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Sixora nutzt die Kamera, um QR-Codes neuer Konten zu scannen.</string>
+	<!-- Own server on the local network (http:// to private addresses). -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sixora verbindet sich mit deinem eigenen Sixora-Server, wenn er in deinem lokalen Netzwerk läuft.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Sixora kann mit Face ID entsperrt werden.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

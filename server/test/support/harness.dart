@@ -21,6 +21,7 @@ class Harness {
     bool trustProxy = false,
     String serverName = 'Sixora',
     bool requireSetupCode = false,
+    void Function(String line)? log,
   }) async {
     app = SixoraServerApp(
       db: openSixoraDatabase(':memory:'),
@@ -28,6 +29,7 @@ class Harness {
       trustProxy: trustProxy,
       serverName: serverName,
       requireSetupCode: requireSetupCode,
+      log: log,
     );
     server = await io.serve(
       app.handler,

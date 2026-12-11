@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../data/app_controller.dart';
+import '../environment.dart';
 import '../l10n.dart';
 import 'qr_image.dart';
 
@@ -24,7 +25,17 @@ abstract final class ScreenCapture {
   static const _channel = MethodChannel('sixora/screen');
 
   static bool get supported =>
-      Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+      Platform.isMacOS && (!AppEnv.store || _macMajor >= 14) ||
+      Platform.isWindows ||
+      Platform.isLinux;
+
+  /// Store builds leave out the fallback before macOS 14: it starts the
+  /// screenshot tool as a child process, which the sandbox of the Mac App
+  /// Store may not allow.
+  static int get _macMajor {
+    final m = RegExp(r'(\d+)\.').firstMatch(Platform.operatingSystemVersion);
+    return m == null ? 0 : int.parse(m.group(1)!);
+  }
 
   /// What happens after the tap, for the menu entry.
   static String get hint => Platform.isMacOS

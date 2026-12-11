@@ -100,7 +100,8 @@ class _SixoraAppState extends State<SixoraApp> with WidgetsBindingObserver {
       ),
     );
     BrowserLinkServer.instance = link;
-    if (!c.settings.browserUnlock) return;
+    // The link needs an account on a server (see BrowserLinkServer.account).
+    if (!c.settings.browserUnlock || c.isLocal) return;
     try {
       await link.setEnabled(true);
     } on Object catch (e) {
@@ -162,6 +163,12 @@ class _SixoraAppState extends State<SixoraApp> with WidgetsBindingObserver {
       // Locking or logging out closes every open page.
       if (_phase == Phase.unlocked) {
         _navigator.currentState?.popUntil((r) => r.isFirst);
+      }
+      // Signed out: the link belonged to that account (logout() switched
+      // it off in the settings).
+      final link = BrowserLinkServer.instance;
+      if (c.phase == Phase.setup && link != null && link.running) {
+        unawaited(link.setEnabled(false).catchError((_) => const <String>[]));
       }
       _phase = c.phase;
       _resetIdle();

@@ -1,2 +1,3 @@
 /* Texts of the system permission prompts. */
 "NSCameraUsageDescription" = "Sixora nutzt die Kamera, um QR-Codes neuer Konten zu scannen.";
+"NSLocalNetworkUsageDescription" = "Sixora verbindet sich mit deinem eigenen Sixora-Server, wenn er in deinem lokalen Netzwerk läuft.";

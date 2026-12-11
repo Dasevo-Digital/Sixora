@@ -108,7 +108,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tagline =>
-      'Tus códigos de un solo uso, cifrados de extremo a extremo en tu propio servidor.';
+      'Tus códigos de un solo uso, cifrados de extremo a extremo: en este dispositivo o en tu propio servidor.';
 
   @override
   String get serverAddressOrInvite =>
@@ -1906,7 +1906,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elige una ventana o pantalla, p. ej. el navegador';
 
   @override
-  String get useWithoutServer => 'Usar sin servidor';
+  String get useWithoutServer => 'Usar en este dispositivo';
 
   @override
   String get useWithoutServerHint =>
@@ -1951,7 +1951,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get moveIntro =>
-      'Los códigos de este dispositivo se pasan al servidor, cifrados para tu cuenta allí; el servidor nunca los ve en claro. Se omiten los códigos que la cuenta ya tiene. Después se borran los datos locales.';
+      'Los códigos y las llaves de acceso de este dispositivo se pasan al servidor, cifrados para tu cuenta allí; el servidor nunca los ve en claro. La papelera también se pasa y se omiten los códigos que la cuenta ya tiene. Cuando todo ha llegado, se borran los datos locales.';
 
   @override
   String get moveButton => 'Transferir';
@@ -1983,7 +1983,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get moveLost =>
-      'Sixora se bloqueó entretanto. Los códigos restantes siguen cifrados en este dispositivo: cierra sesión, elige «Usar sin servidor», ábrelo y transfiere de nuevo.';
+      'La transferencia no puede continuar desde aquí. Los códigos restantes siguen cifrados en este dispositivo: cierra sesión, elige «Usar en este dispositivo», ábrelo y transfiere de nuevo.';
 
   @override
   String get autofill => 'Insertar códigos en otras apps';
@@ -2148,7 +2148,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get passkeysExplanation =>
-      'Como tus códigos, las llaves de acceso se guardan con cifrado de extremo a extremo en tu caja fuerte y llegan a todos tus dispositivos. Las guardas y las usas en la extensión de navegador de Sixora, en Android 14 o posterior y en iPhone y iPad a partir de iOS 17.';
+      'Como tus códigos, las llaves de acceso se guardan con cifrado de extremo a extremo en tu caja fuerte.';
 
   @override
   String get passkeysEmpty => 'Aún no hay llaves de acceso';
@@ -2285,4 +2285,86 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autofillAppConfirm => 'Insertar y recordar';
+
+  @override
+  String get orOwnServer =>
+      'O conéctate a tu propio servidor de Sixora: para varios dispositivos y bóvedas compartidas.';
+
+  @override
+  String get moveBusy => 'La transferencia ya está en curso.';
+
+  @override
+  String moveUnfinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'La transferencia al servidor no ha terminado: faltan $count entradas. Toca para continuar.',
+      one:
+          'La transferencia al servidor no ha terminado: falta 1 entrada. Toca para continuar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moveUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entradas no se pueden descifrar y no se transferirán; por eso los datos locales se quedan en este dispositivo.',
+      one:
+          '1 entrada no se puede descifrar y no se transferirá; por eso los datos locales se quedan en este dispositivo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupErrorBanner(String reason) {
+    return 'La copia de seguridad automática falló: $reason';
+  }
+
+  @override
+  String get trashExplanationLocal =>
+      'Las cuentas eliminadas se quedan cifradas en este dispositivo durante 30 días y hasta entonces se pueden restaurar.';
+
+  @override
+  String get aboutTextLocal =>
+      'Los códigos se calculan en este dispositivo y se guardan cifrados.';
+
+  @override
+  String get vaultsTitle => 'Bóvedas';
+
+  @override
+  String get passkeysSynced =>
+      'A través de tu servidor llegan a todos tus dispositivos.';
+
+  @override
+  String get passkeysUseIos =>
+      'En iPhone y iPad las guardas y las usas con el autorrelleno, a partir de iOS 17.';
+
+  @override
+  String get passkeysUseAndroid =>
+      'A partir de Android 14 las guardas y las usas directamente en apps y navegadores.';
+
+  @override
+  String get passkeysUseDesktop =>
+      'En el ordenador las guardas y las usas con la extensión de navegador de Sixora, que necesita un servidor de Sixora.';
+
+  @override
+  String moveKeptLocal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entradas no se pudieron leer y no se transfirieron. Por eso los datos antiguos se quedan en este dispositivo: cierra sesión y elige «Usar en este dispositivo» para abrirlos de nuevo.',
+      one:
+          '1 entrada no se pudo leer y no se transfirió. Por eso los datos antiguos se quedan en este dispositivo: cierra sesión y elige «Usar en este dispositivo» para abrirlos de nuevo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get autoFillClearFailed =>
+      'Los datos de Autorrelleno no se pudieron borrar del todo. Sixora lo intentará de nuevo en el próximo inicio; mientras tanto puedes desactivar Sixora como proveedor de Autorrelleno en los ajustes de iOS.';
 }

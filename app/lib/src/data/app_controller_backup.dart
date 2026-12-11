@@ -55,6 +55,9 @@ extension AppControllerBackup on AppController {
   /// After changes: one backup a little later, not one per keystroke.
   void _scheduleBackup() {
     if (!autoBackup || phase != Phase.unlocked) return;
+    // Half a move must not replace today's complete backup; the end of
+    // the move backs up again.
+    if (moving) return;
     if (settings.lastBackupCursor == cached?.cursor) return;
     _backupTimer?.cancel();
     _backupTimer = Timer(const Duration(seconds: 15), () async {

@@ -10,4 +10,9 @@ abstract final class AppEnv {
 
   static const secretsEntry = isDev ? 'sixora.$name.secrets' : 'sixora.secrets';
   static const dataFolder = name;
+
+  /// Build for the App Store or Google Play
+  /// (`--dart-define=SIXORA_STORE=true`): no links to outside payment, and
+  /// only what the store's rules and sandbox allow.
+  static const store = bool.fromEnvironment('SIXORA_STORE');
 }

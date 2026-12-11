@@ -51,6 +51,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   /// How many codes the finished move carried over; shown on this page
   /// until "Fertig", so no dialog or message can hide it.
   int? _moved;
+  int _left = 0;
   String? _progress;
 
   /// Set by an invitation link or QR code: register with this code.
@@ -277,11 +278,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     }
 
     int? moved;
+    var left = 0;
     String? recoveryKey;
     String? stopped;
     try {
       if (_moveStopped) {
         if (!c.moving) throw UserError(t.moveLost);
+        left = c.moveLeft;
         moved = await c.finishMove(progress: progress);
       } else {
         final r = await c.moveToServer(
@@ -294,6 +297,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           progress: progress,
         );
         moved = r.moved;
+        left = r.left;
         recoveryKey = r.recoveryKey;
       }
     } on MoveIncomplete catch (e) {
@@ -332,6 +336,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     }
     setState(() {
       _moved = moved;
+      _left = left;
       _busy = false;
       _progress = null;
       _error = null;
@@ -364,6 +369,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
               const SizedBox(height: 8),
               Text(t.moveConnected(_url!.host), textAlign: TextAlign.center),
+              if (_left > 0) ...[
+                const SizedBox(height: 8),
+                Text(
+                  t.moveKeptLocal(_left),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
               if (c.biometricsAvailable && !c.settings.quickUnlock) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -389,6 +404,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: FormPage(
             children: [
               Text(t.moveIntro, style: theme.textTheme.bodyMedium),
+              if (c.undecryptable > 0) ...[
+                const SizedBox(height: 8),
+                Text(
+                  t.moveUnreadable(c.undecryptable),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               if (_info == null) ..._serverStep() else ..._accountStep(theme),
               if (_progress != null) ...[
@@ -446,55 +470,73 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     );
   }
 
-  List<Widget> _serverStep() => [
-    TextField(
-      controller: _server,
-      autofocus: true,
-      keyboardType: TextInputType.url,
-      autocorrect: false,
-      autofillHints: const [AutofillHints.url],
-      decoration: InputDecoration(
-        labelText: t.serverAddressOrInvite,
-        hintText: 'sixora.example.org',
-        prefixIcon: const Icon(Icons.dns_outlined),
-        suffixIcon: PasteButton(controller: _server),
+  /// Without [WelcomeScreen.move]: this device first, a server second, so
+  /// nobody needs a server to start. The move goes straight to the server.
+  List<Widget> _serverStep() {
+    final theme = Theme.of(context);
+    return [
+      if (!widget.move) ...[
+        FilledButton.icon(
+          onPressed: _busy ? null : _useLocal,
+          icon: const Icon(Icons.smartphone_outlined),
+          label: Text(t.useWithoutServer),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          t.useWithoutServerHint,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 24),
+        const Divider(),
+        const SizedBox(height: 12),
+        Text(
+          t.orOwnServer,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 16),
+      ],
+      TextField(
+        controller: _server,
+        autofocus: widget.move,
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+        autofillHints: const [AutofillHints.url],
+        decoration: InputDecoration(
+          labelText: t.serverAddressOrInvite,
+          hintText: 'sixora.example.org',
+          prefixIcon: const Icon(Icons.dns_outlined),
+          suffixIcon: PasteButton(controller: _server),
+        ),
+        // A pasted invitation link fills in everything.
+        onChanged: (text) {
+          final invite = InviteLink.parse(text);
+          if (invite != null) _applyInvite(invite);
+        },
+        onSubmitted: (_) => _connect(),
       ),
-      // A pasted invitation link fills in everything.
-      onChanged: (text) {
-        final invite = InviteLink.parse(text);
-        if (invite != null) _applyInvite(invite);
-      },
-      onSubmitted: (_) => _connect(),
-    ),
-    const SizedBox(height: 16),
-    FilledButton(
-      onPressed: _busy ? null : _connect,
-      child: _busy ? const _Spinner() : Text(t.connect),
-    ),
-    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) ...[
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : _scanInvite,
-        icon: const Icon(Icons.qr_code_scanner),
-        label: Text(t.scanInviteQr),
-      ),
-    ],
-    if (!widget.move) ...[
-      const SizedBox(height: 28),
-      const Divider(),
-      const SizedBox(height: 12),
-      TextButton.icon(
-        onPressed: _busy ? null : _useLocal,
-        icon: const Icon(Icons.smartphone_outlined),
-        label: Text(t.useWithoutServer),
-      ),
-      Text(
-        t.useWithoutServerHint,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-    ],
-  ];
+      const SizedBox(height: 16),
+      if (widget.move)
+        FilledButton(
+          onPressed: _busy ? null : _connect,
+          child: _busy ? const _Spinner() : Text(t.connect),
+        )
+      else
+        FilledButton.tonal(
+          onPressed: _busy ? null : _connect,
+          child: _busy ? const _Spinner() : Text(t.connect),
+        ),
+      if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _scanInvite,
+          icon: const Icon(Icons.qr_code_scanner),
+          label: Text(t.scanInviteQr),
+        ),
+      ],
+    ];
+  }
 
   /// Which way in: sign in, create an account, or recover. The local mode
   /// has a single account; the move only signs in or creates.

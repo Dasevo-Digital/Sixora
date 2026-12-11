@@ -38,7 +38,11 @@ class _TrashScreenState extends State<TrashScreen> {
                 children: [
                   Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text(t.trashExplanation),
+                    child: Text(
+                      AppScope.of(context).isLocal
+                          ? t.trashExplanationLocal
+                          : t.trashExplanation,
+                    ),
                   ),
                   for (final trashed in items)
                     ListTile(

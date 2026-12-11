@@ -283,7 +283,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagline.
   ///
   /// In de, this message translates to:
-  /// **'Deine Einmal-Codes, Ende-zu-Ende-verschlüsselt auf deinem eigenen Server.'**
+  /// **'Deine Einmal-Codes, Ende-zu-Ende-verschlüsselt – auf diesem Gerät oder auf deinem eigenen Server.'**
   String get tagline;
 
   /// No description provided for @serverAddressOrInvite.
@@ -3223,7 +3223,7 @@ abstract class AppLocalizations {
   /// No description provided for @useWithoutServer.
   ///
   /// In de, this message translates to:
-  /// **'Ohne Server nutzen'**
+  /// **'Auf diesem Gerät nutzen'**
   String get useWithoutServer;
 
   /// No description provided for @useWithoutServerHint.
@@ -3295,7 +3295,7 @@ abstract class AppLocalizations {
   /// No description provided for @moveIntro.
   ///
   /// In de, this message translates to:
-  /// **'Die Codes dieses Geräts werden auf den Server übertragen, verschlüsselt für dein Konto dort; der Server sieht sie nie im Klartext. Codes, die das Konto schon hat, werden übersprungen. Danach werden die lokalen Daten gelöscht.'**
+  /// **'Die Codes und Passkeys dieses Geräts werden auf den Server übertragen, verschlüsselt für dein Konto dort; der Server sieht sie nie im Klartext. Der Papierkorb kommt mit, Codes, die das Konto schon hat, werden übersprungen. Sind alle angekommen, werden die lokalen Daten gelöscht.'**
   String get moveIntro;
 
   /// No description provided for @moveButton.
@@ -3331,7 +3331,7 @@ abstract class AppLocalizations {
   /// No description provided for @moveLost.
   ///
   /// In de, this message translates to:
-  /// **'Sixora war zwischendurch gesperrt. Die übrigen Codes liegen noch verschlüsselt auf diesem Gerät: abmelden, „Ohne Server nutzen“ wählen, öffnen und erneut übertragen.'**
+  /// **'Die Übertragung lässt sich hier nicht fortsetzen. Die übrigen Codes liegen noch verschlüsselt auf diesem Gerät: abmelden, „Auf diesem Gerät nutzen“ wählen, öffnen und erneut übertragen.'**
   String get moveLost;
 
   /// No description provided for @autofill.
@@ -3583,7 +3583,7 @@ abstract class AppLocalizations {
   /// No description provided for @passkeysExplanation.
   ///
   /// In de, this message translates to:
-  /// **'Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt im Tresor und erreichen alle deine Geräte. Du sicherst und nutzt sie in der Sixora-Browser-Erweiterung, unter Android 14 und neuer und auf iPhone und iPad ab iOS 17.'**
+  /// **'Passkeys liegen wie deine Codes Ende-zu-Ende-verschlüsselt in deinem Tresor.'**
   String get passkeysExplanation;
 
   /// No description provided for @passkeysEmpty.
@@ -3777,6 +3777,90 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Einsetzen und merken'**
   String get autofillAppConfirm;
+
+  /// No description provided for @orOwnServer.
+  ///
+  /// In de, this message translates to:
+  /// **'Oder mit deinem eigenen Sixora-Server verbinden – für mehrere Geräte und geteilte Tresore.'**
+  String get orOwnServer;
+
+  /// No description provided for @moveBusy.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Übertragung läuft bereits.'**
+  String get moveBusy;
+
+  /// No description provided for @moveUnfinished.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Die Übertragung zum Server ist nicht fertig: 1 Eintrag fehlt noch. Tippen, um fortzusetzen.} other{Die Übertragung zum Server ist nicht fertig: {count} Einträge fehlen noch. Tippen, um fortzusetzen.}}'**
+  String moveUnfinished(int count);
+
+  /// No description provided for @moveUnreadable.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Eintrag lässt sich nicht entschlüsseln und wird nicht übertragen; die lokalen Daten bleiben deshalb auf diesem Gerät.} other{{count} Einträge lassen sich nicht entschlüsseln und werden nicht übertragen; die lokalen Daten bleiben deshalb auf diesem Gerät.}}'**
+  String moveUnreadable(int count);
+
+  /// No description provided for @backupErrorBanner.
+  ///
+  /// In de, this message translates to:
+  /// **'Die automatische Sicherung ist fehlgeschlagen: {reason}'**
+  String backupErrorBanner(String reason);
+
+  /// No description provided for @trashExplanationLocal.
+  ///
+  /// In de, this message translates to:
+  /// **'Gelöschte Konten bleiben 30 Tage verschlüsselt auf diesem Gerät und lassen sich bis dahin wiederherstellen.'**
+  String get trashExplanationLocal;
+
+  /// No description provided for @aboutTextLocal.
+  ///
+  /// In de, this message translates to:
+  /// **'Codes werden auf diesem Gerät berechnet und verschlüsselt gespeichert.'**
+  String get aboutTextLocal;
+
+  /// No description provided for @vaultsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Tresore'**
+  String get vaultsTitle;
+
+  /// No description provided for @passkeysSynced.
+  ///
+  /// In de, this message translates to:
+  /// **'Über deinen Server erreichen sie alle deine Geräte.'**
+  String get passkeysSynced;
+
+  /// No description provided for @passkeysUseIos.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf iPhone und iPad speicherst und nutzt du sie ab iOS 17 über das automatische Ausfüllen.'**
+  String get passkeysUseIos;
+
+  /// No description provided for @passkeysUseAndroid.
+  ///
+  /// In de, this message translates to:
+  /// **'Ab Android 14 speicherst und nutzt du sie direkt in Apps und Browsern.'**
+  String get passkeysUseAndroid;
+
+  /// No description provided for @passkeysUseDesktop.
+  ///
+  /// In de, this message translates to:
+  /// **'Am Computer speicherst und nutzt du sie mit der Sixora-Browser-Erweiterung; sie braucht einen Sixora-Server.'**
+  String get passkeysUseDesktop;
+
+  /// No description provided for @moveKeptLocal.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Eintrag ließ sich nicht lesen und wurde nicht übertragen. Die alten Daten bleiben deshalb auf diesem Gerät: abmelden und „Auf diesem Gerät nutzen“ wählen, um sie wieder zu öffnen.} other{{count} Einträge ließen sich nicht lesen und wurden nicht übertragen. Die alten Daten bleiben deshalb auf diesem Gerät: abmelden und „Auf diesem Gerät nutzen“ wählen, um sie wieder zu öffnen.}}'**
+  String moveKeptLocal(int count);
+
+  /// No description provided for @autoFillClearFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Daten für AutoFill ließen sich nicht ganz entfernen. Sixora versucht es beim nächsten Start erneut; bis dahin kannst du Sixora in den iOS-Einstellungen als AutoFill-Anbieter ausschalten.'**
+  String get autoFillClearFailed;
 }
 
 class _AppLocalizationsDelegate

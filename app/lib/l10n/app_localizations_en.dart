@@ -106,7 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagline =>
-      'Your one-time codes, end-to-end encrypted on your own server.';
+      'Your one-time codes, end-to-end encrypted – on this device or on your own server.';
 
   @override
   String get serverAddressOrInvite => 'Server address or invite link';
@@ -1882,7 +1882,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pick a window or screen, e.g. the browser';
 
   @override
-  String get useWithoutServer => 'Use without a server';
+  String get useWithoutServer => 'Use on this device';
 
   @override
   String get useWithoutServerHint =>
@@ -1927,7 +1927,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveIntro =>
-      'The codes on this device are moved to the server, encrypted for your account there; the server never sees them in plain text. Codes the account already has are skipped. Afterwards the local data is deleted.';
+      'The codes and passkeys on this device are moved to the server, encrypted for your account there; the server never sees them in plain text. The recycle bin comes along, codes the account already has are skipped. Once everything has arrived, the local data is deleted.';
 
   @override
   String get moveButton => 'Move';
@@ -1959,7 +1959,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveLost =>
-      'Sixora was locked in the meantime. The remaining codes are still encrypted on this device: sign out, choose “Use without a server”, open it and move again.';
+      'The move cannot go on from here. The remaining codes are still encrypted on this device: sign out, choose “Use on this device”, open it and move again.';
 
   @override
   String get autofill => 'Insert codes in other apps';
@@ -2122,7 +2122,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passkeysExplanation =>
-      'Like your codes, passkeys are stored end-to-end encrypted in your vault and reach all your devices. You save and use them in the Sixora browser extension, on Android 14 and newer, and on iPhone and iPad from iOS 17.';
+      'Like your codes, passkeys are stored end-to-end encrypted in your vault.';
 
   @override
   String get passkeysEmpty => 'No passkeys yet';
@@ -2258,4 +2258,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autofillAppConfirm => 'Insert and remember';
+
+  @override
+  String get orOwnServer =>
+      'Or connect to your own Sixora server – for several devices and shared vaults.';
+
+  @override
+  String get moveBusy => 'The move is already running.';
+
+  @override
+  String moveUnfinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The move to the server is not finished: $count entries are still to go. Tap to continue.',
+      one:
+          'The move to the server is not finished: 1 entry is still to go. Tap to continue.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moveUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries cannot be decrypted and will not be moved; the local data therefore stays on this device.',
+      one:
+          '1 entry cannot be decrypted and will not be moved; the local data therefore stays on this device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupErrorBanner(String reason) {
+    return 'The automatic backup failed: $reason';
+  }
+
+  @override
+  String get trashExplanationLocal =>
+      'Deleted accounts stay on this device, encrypted, for 30 days and can be restored until then.';
+
+  @override
+  String get aboutTextLocal =>
+      'Codes are computed on this device and stored encrypted.';
+
+  @override
+  String get vaultsTitle => 'Vaults';
+
+  @override
+  String get passkeysSynced =>
+      'Through your server they reach all your devices.';
+
+  @override
+  String get passkeysUseIos =>
+      'On iPhone and iPad you save and use them through AutoFill, from iOS 17.';
+
+  @override
+  String get passkeysUseAndroid =>
+      'From Android 14 you save and use them right in apps and browsers.';
+
+  @override
+  String get passkeysUseDesktop =>
+      'On a computer you save and use them with the Sixora browser extension, which needs a Sixora server.';
+
+  @override
+  String moveKeptLocal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries could not be read and were not moved. The old data therefore stays on this device: sign out and choose “Use on this device” to open it again.',
+      one:
+          '1 entry could not be read and was not moved. The old data therefore stays on this device: sign out and choose “Use on this device” to open it again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get autoFillClearFailed =>
+      'The data for AutoFill could not be removed completely. Sixora tries again at its next start; until then you can switch Sixora off as an AutoFill provider in the iOS settings.';
 }

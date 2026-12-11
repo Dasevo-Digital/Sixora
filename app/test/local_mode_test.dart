@@ -4,12 +4,16 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
 import 'package:sixora/src/data/app_controller.dart';
 import 'package:sixora/src/data/local_server.dart';
 import 'package:sixora/src/data/local_store.dart';
+import 'package:sixora/src/data/secret_store.dart';
+import 'package:sixora/src/l10n.dart';
 import 'package:sixora/src/platform/credential_provider.dart';
 import 'package:sixora_core/sixora_core.dart';
 import 'package:sixora_server/sixora_server.dart';
@@ -200,10 +204,280 @@ void main() {
     expect(issuers(), ['GitHub', 'GitLab']);
   });
 
+  test('the recycle bin moves along into the one on the server', () async {
+    await startLocal();
+    final gitlabItem = c.items.firstWhere((i) => i.entry.issuer == 'GitLab');
+    await c.deleteEntry(gitlabItem);
+    expect(issuers(), ['GitHub']);
+    final r = await c.moveToServer(
+      server: remoteUrl,
+      serverName: 'Test',
+      username: 'anna',
+      password: 'server-master-password',
+      create: true,
+      inviteCode: setupCode,
+    );
+    expect(r.moved, 2);
+    expect(issuers(), ['GitHub']);
+    final bin = await c.trash();
+    expect(bin.single.entry!.issuer, 'GitLab');
+    expect(
+      c.vaults.firstWhere((v) => v.id == bin.single.vaultId).name,
+      'Arbeit',
+    );
+    // It can be restored there.
+    await c.restore(bin.single);
+    expect(issuers(), ['GitHub', 'GitLab']);
+    expect(LocalServer.exists, isFalse);
+  });
+
+  test('locking during the move goes on after unlocking', () async {
+    await startLocal();
+    final r = await c.moveToServer(
+      server: remoteUrl,
+      serverName: 'Test',
+      username: 'anna',
+      password: 'server-master-password',
+      create: true,
+      inviteCode: setupCode,
+      // Locks after the first one, as the auto-lock would.
+      progress: (done, total) {
+        if (done == 1) c.lock();
+      },
+    );
+    expect(r.moved, 1);
+    expect(c.phase, Phase.locked);
+    expect(c.moving, isTrue);
+    // The local data stays until everything arrived.
+    expect(LocalServer.exists, isTrue);
+
+    await c.unlockWithPassword('server-master-password');
+    for (var i = 0; c.moving && i < 200; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(c.moving, isFalse);
+    expect(issuers(), ['GitHub', 'GitLab']);
+    expect(LocalServer.exists, isFalse);
+  });
+
+  test('a move that cannot go on stays for the banner', () async {
+    await startLocal();
+    final r = await c.moveToServer(
+      server: remoteUrl,
+      serverName: 'Test',
+      username: 'anna',
+      password: 'server-master-password',
+      create: true,
+      inviteCode: setupCode,
+      progress: (done, total) {
+        if (done == 1) c.lock();
+      },
+    );
+    expect(r.moved, 1);
+    // The server is gone when unlocking: the rest waits.
+    await remote.close(force: true);
+    await c.unlockWithPassword('server-master-password');
+    expect(c.phase, Phase.unlocked);
+    for (var i = 0; c.moveRunning && i < 200; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(c.moving, isTrue);
+    expect(c.moveRemaining, 1);
+    expect(LocalServer.exists, isTrue);
+  });
+
+  test('what cannot be read keeps the local data after the move', () async {
+    await startLocal();
+    final vault = c.vaults.firstWhere((v) => v.personal);
+    // An entry written with a key this device does not have.
+    final db = openSixoraDatabase(p.join(dir.path, 'local', 'sixora.db'));
+    final seq =
+        int.parse(
+          db.select("SELECT value FROM meta WHERE key = 'seq'").first['value']
+              as String,
+        ) +
+        1;
+    const id = '0f9c2b1e-6a4d-4c5e-9b7a-1d2e3f4a5b6c';
+    db.execute(
+      'INSERT INTO entries (id, vault_id, data, revision, deleted, seq, '
+      'updated_at, updated_by) VALUES (?, ?, ?, 1, 0, ?, ?, ?)',
+      [
+        id,
+        vault.id,
+        await VaultCrypto.encryptString(
+          VaultCrypto.randomBytes(32),
+          '{}',
+          aad: 'sixora-entry|${vault.id}|$id',
+        ),
+        seq,
+        '2026-12-11T08:30:00Z',
+        '',
+      ],
+    );
+    db.execute("UPDATE meta SET value = ? WHERE key = 'seq'", ['$seq']);
+    db.close();
+    await c.sync();
+    expect(c.undecryptable, 1);
+
+    final r = await c.moveToServer(
+      server: remoteUrl,
+      serverName: 'Test',
+      username: 'anna',
+      password: 'server-master-password',
+      create: true,
+      inviteCode: setupCode,
+    );
+    expect(r.moved, 2);
+    expect(r.left, 1);
+    expect(c.moving, isFalse);
+    expect(issuers(), ['GitHub', 'GitLab']);
+    // The entry nobody can read here is not lost with the database.
+    expect(LocalServer.exists, isTrue);
+  });
+
+  /// GitLab in the local recycle bin, and a move that stops right after
+  /// its copy was stored there, as if the connection broke.
+  Future<void> moveStoppedInTheBin() async {
+    var failDelete = true;
+    await remote.close(force: true);
+    remote = await io.serve(
+      (Request request) {
+        if (failDelete &&
+            request.method == 'DELETE' &&
+            request.url.path.contains('entries/')) {
+          failDelete = false;
+          return Response(503);
+        }
+        return remoteApp.handler(request);
+      },
+      InternetAddress.loopbackIPv4,
+      0,
+    );
+    remoteUrl = Uri.parse('http://127.0.0.1:${remote.port}/');
+    await startLocal();
+    await c.deleteEntry(c.items.firstWhere((i) => i.entry.issuer == 'GitLab'));
+    await expectLater(
+      c.moveToServer(
+        server: remoteUrl,
+        serverName: 'Test',
+        username: 'anna',
+        password: 'server-master-password',
+        create: true,
+        inviteCode: setupCode,
+      ),
+      throwsA(isA<MoveIncomplete>()),
+    );
+    expect(c.moving, isTrue);
+  }
+
+  test('a copy from the recycle bin left in use goes into the bin', () async {
+    await moveStoppedInTheBin();
+    expect(await c.finishMove(), 1);
+    expect(c.moving, isFalse);
+    await c.sync();
+    // In the bin once, and not in use.
+    expect(issuers(), ['GitHub']);
+    final bin = await c.trash();
+    expect([for (final i in bin) i.entry!.issuer], ['GitLab']);
+    expect(LocalServer.exists, isFalse);
+  });
+
+  test('moving again from the local data finds that copy too', () async {
+    await moveStoppedInTheBin();
+    // The rest is lost here; the local data is still there.
+    await c.logout();
+    final (url, info) = await AppController.openLocal();
+    await c.login(
+      server: url,
+      serverName: info.name,
+      username: LocalServer.username,
+      password: password,
+    );
+    await itemsLoaded(c, 1);
+    expect(issuers(), ['GitHub']);
+    final r = await c.moveToServer(
+      server: remoteUrl,
+      serverName: 'Test',
+      username: 'anna',
+      password: 'server-master-password',
+      create: false,
+    );
+    // GitHub was there already.
+    expect(r.moved, 1);
+    await c.sync();
+    expect(issuers(), ['GitHub']);
+    final bin = await c.trash();
+    expect([for (final i in bin) i.entry!.issuer], ['GitLab']);
+    expect(LocalServer.exists, isFalse);
+  });
+
+  test('a move goes on after a restart of the app', () async {
+    await startLocal();
+    String? atStart;
+    await c.moveToServer(
+      server: remoteUrl,
+      serverName: 'Test',
+      username: 'anna',
+      password: 'server-master-password',
+      create: true,
+      inviteCode: setupCode,
+      progress: (done, total) {
+        if (done != 1) return;
+        atStart = c.cached!.pendingMove;
+        c.lock();
+      },
+    );
+    expect(atStart, isNotNull);
+    expect(c.moving, isTrue);
+    // Locking replaces the copy kept at the start, in the background.
+    String? onDisk() => LocalStore(dir).loadAccount()?.pendingMove;
+    for (var i = 0; onDisk() == atStart && i < 200; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    final saved = LocalStore(dir).loadAccount()!;
+    expect(saved.pendingMove, isNotNull);
+    expect(saved.pendingMove, isNot(atStart));
+    expect(saved.pendingMove!.contains('GitLab'), isFalse);
+
+    // A new start of the app, with what it finds on disk.
+    final restarted = AppController.forTest(
+      dir,
+      cached: saved,
+      api: SixoraApi(remoteUrl, token: SecretStore.inFolder(dir)['token']),
+    );
+    addTearDown(restarted.lock);
+    expect(restarted.moving, isTrue);
+    await restarted.unlockWithPassword('server-master-password');
+    for (
+      var i = 0;
+      (restarted.moving || restarted.moveRunning) && i < 200;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(restarted.moving, isFalse);
+    expect([for (final i in restarted.items) i.entry.issuer]..sort(), [
+      'GitHub',
+      'GitLab',
+    ]);
+    expect(LocalStore(dir).loadAccount()!.pendingMove, isNull);
+    expect(LocalServer.exists, isFalse);
+  });
+
+  test('signing out switches the browser link off', () async {
+    await startLocal();
+    c.settings.browserUnlock = true;
+    await c.saveSettings();
+    await c.logout();
+    expect(c.settings.browserUnlock, isFalse);
+    expect(c.settings.linkedBrowsers, isEmpty);
+  });
+
   group('iOS AutoFill', () {
     final calls = <String>[];
     var inbox = <Map<String, Object?>>[];
     Completer<bool>? publishGate;
+    var clearFails = false;
 
     Map<String, Object?> made(String id, String rpId, {String? account}) => {
       ...WebAuthn.create(
@@ -222,6 +496,7 @@ void main() {
       calls.clear();
       inbox = [];
       publishGate = null;
+      clearFails = false;
       CredentialProvider.debugCalls = (method, arguments) async {
         calls.add(method);
         switch (method) {
@@ -236,6 +511,10 @@ void main() {
             return null;
           case 'publish':
             return await (publishGate?.future ?? Future.value(true));
+          case 'clear':
+            if (clearFails) {
+              throw PlatformException(code: 'clear', message: 'copy');
+            }
         }
         return null;
       };
@@ -244,6 +523,29 @@ void main() {
     tearDown(() {
       CredentialProvider.debugSupported = null;
       CredentialProvider.debugCalls = null;
+    });
+
+    test('signing out says so when AutoFill keeps something', () async {
+      await startLocal();
+      await c.refreshAutoFill();
+      clearFails = true;
+      await c.logout();
+      expect(calls, contains('clear'));
+      expect(c.notice, contains(t.autoFillClearFailed));
+      expect(c.settings.autoFillClearPending, isTrue);
+      expect(LocalStore(dir).loadSettings().autoFillClearPending, isTrue);
+
+      // The next copy replaces what stayed.
+      clearFails = false;
+      final (url, info) = await AppController.openLocal();
+      await c.login(
+        server: url,
+        serverName: info.name,
+        username: LocalServer.username,
+        password: password,
+      );
+      await c.refreshAutoFill();
+      expect(c.settings.autoFillClearPending, isFalse);
     });
 
     test('takes only the passkeys of the account signed in', () async {

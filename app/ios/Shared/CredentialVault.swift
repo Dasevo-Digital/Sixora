@@ -65,13 +65,23 @@ enum CredentialVault {
   /// Logged out or switched off, or the key no longer opens it (for
   /// example after the passcode was removed): the copy and its key go, and
   /// the next copy gets a new key. The inbox stays until the app has
-  /// uploaded what it holds.
-  static func removeCopy() {
-    for name in [copyFile, copyKeyFile] {
-      if let url = container?.appendingPathComponent(name) {
-        try? FileManager.default.removeItem(at: url)
+  /// uploaded what it holds. False if a file could not be removed; then
+  /// it is at least emptied, as the copy is of no use without its key.
+  @discardableResult
+  static func removeCopy() -> Bool {
+    guard let dir = container else { return false }
+    var gone = true
+    for name in [copyKeyFile, copyFile] {
+      let url = dir.appendingPathComponent(name)
+      guard FileManager.default.fileExists(atPath: url.path) else { continue }
+      do {
+        try FileManager.default.removeItem(at: url)
+      } catch {
+        try? Data().write(to: url, options: .atomic)
+        gone = false
       }
     }
+    return gone
   }
 
   // MARK: Inbox for passkeys made in the extension

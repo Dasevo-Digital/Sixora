@@ -29,7 +29,10 @@ ALLOWED_DISCONTINUED = {
 DEFERRED_UPGRADES = {
     # Both move to nativeapi: closing, quitting, the menu bar and the global
     # shortcut change underneath and need a test by hand on macOS, Windows
-    # and Linux before a release.
+    # and Linux before a release. nativeapi (already here through
+    # tray_manager) builds private AppKit selectors from strings
+    # (_zoomFill:, __close) in its window code; Sixora does not call it
+    # today, but window_manager on nativeapi would.
     "window_manager": "0.6.",
     "hotkey_manager": "0.3.",
 }

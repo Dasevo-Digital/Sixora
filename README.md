@@ -321,6 +321,15 @@ App berühren:
   App, `app/tool/mac_install.sh` dasselbe für die echte App. Beide werden mit
   `app/tool/sign_macos.sh` signiert, damit der Schlüsselbund „Immer
   erlauben“ über Updates hinweg behält.
+- Builds für den App Store und Google Play bekommen
+  `--dart-define=SIXORA_STORE=true`: Sie zeigen keinen Link zu einer
+  Bezahlung außerhalb des Stores und lassen unter macOS 12 und 13 das
+  Erkennen von QR-Codes auf dem Bildschirm weg (es bräuchte dort ein
+  Hilfsprogramm, das die Sandbox des Mac App Store nicht vorsieht). Die
+  Datenschutz-Manifeste liegen in `app/ios/Runner/PrivacyInfo.xcprivacy`
+  und `app/macos/Runner/PrivacyInfo.xcprivacy`; kommt eine Bibliothek
+  hinzu, die Dateidaten, Speicherplatz oder Einstellungen liest, gehört der
+  Grund dort hinein.
 - Linux braucht zum Bauen `libsecret-1-dev` (Schlüsselbund), `libgtk-3-dev`,
   `libx11-dev` und `libxi-dev` (Symbol im Infobereich), zur Laufzeit einen
   Secret-Service (GNOME Keyring, KWallet) sowie die entsprechenden GTK-,

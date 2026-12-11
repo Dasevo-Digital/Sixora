@@ -13,7 +13,9 @@ class VaultsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.vaultsAndSharing)),
+      appBar: AppBar(
+        title: Text(c.isLocal ? t.vaultsTitle : t.vaultsAndSharing),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: Text(t.newVault),

@@ -23,6 +23,7 @@ class CachedAccount {
     this.lastSync,
     this.knownSessions,
     Map<String, String>? trustedKeys,
+    this.pendingMove,
   }) : vaults = vaults ?? {},
        entries = entries ?? {},
        trustedKeys = trustedKeys ?? {};
@@ -43,6 +44,10 @@ class CachedAccount {
   /// account's devices. Only ever grows; see `TrustedKeys`.
   final Map<String, String> trustedKeys;
 
+  /// What a move from the local mode still has to store here, encrypted
+  /// with the account's user key: the move goes on after a restart.
+  String? pendingMove;
+
   /// The account's devices as of the last sync (not stored).
   List<SessionDto> sessions = const [];
 
@@ -57,6 +62,7 @@ class CachedAccount {
     'lastSync': lastSync?.toUtc().toIso8601String(),
     if (knownSessions != null) 'knownSessions': knownSessions!.toList(),
     'trustedKeys': trustedKeys,
+    'pendingMove': ?pendingMove,
   };
 
   factory CachedAccount.fromJson(Map<String, Object?> j) => CachedAccount(
@@ -77,6 +83,7 @@ class CachedAccount {
         ? {...(j['knownSessions'] as List).cast<String>()}
         : null,
     trustedKeys: (j['trustedKeys'] as Map?)?.cast<String, String>(),
+    pendingMove: j['pendingMove'] as String?,
   );
 }
 
@@ -141,6 +148,10 @@ class AppSettings {
   /// The offer to unlock with biometrics was shown (or answered).
   bool biometricsOffered = false;
 
+  /// iOS: signing out could not remove everything AutoFill held; the app
+  /// tries again at its next start.
+  bool autoFillClearPending = false;
+
   /// Desktop: closing the window keeps Sixora in the menu bar / tray.
   bool keepInTray = true;
 
@@ -180,6 +191,7 @@ class AppSettings {
     'hideCodes': hideCodes,
     'quickUnlock': quickUnlock,
     'biometricsOffered': biometricsOffered,
+    'autoFillClearPending': autoFillClearPending,
     'keepInTray': keepInTray,
     'globalHotkey': globalHotkey,
     'clearClipboard': clearClipboard,
@@ -203,6 +215,7 @@ class AppSettings {
     ..hideCodes = j['hideCodes'] as bool? ?? false
     ..quickUnlock = j['quickUnlock'] as bool? ?? false
     ..biometricsOffered = j['biometricsOffered'] as bool? ?? false
+    ..autoFillClearPending = j['autoFillClearPending'] as bool? ?? false
     ..keepInTray = j['keepInTray'] as bool? ?? true
     ..globalHotkey = j['globalHotkey'] as bool? ?? true
     ..clearClipboard = j['clearClipboard'] as bool? ?? true

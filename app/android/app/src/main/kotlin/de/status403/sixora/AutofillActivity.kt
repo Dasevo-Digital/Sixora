@@ -40,6 +40,7 @@ class AutofillActivity : FlutterFragmentActivity() {
                         mapOf(
                             "domain" to intent.getStringExtra(EXTRA_DOMAIN),
                             "package" to intent.getStringExtra(EXTRA_PACKAGE),
+                            "signer" to intent.getStringExtra(EXTRA_SIGNER),
                             "browser" to intent.getBooleanExtra(EXTRA_BROWSER, false),
                         ),
                     )
@@ -79,6 +80,7 @@ class AutofillActivity : FlutterFragmentActivity() {
         const val EXTRA_IDS = "de.status403.sixora.autofill.IDS"
         const val EXTRA_DOMAIN = "de.status403.sixora.autofill.DOMAIN"
         const val EXTRA_PACKAGE = "de.status403.sixora.autofill.PACKAGE"
+        const val EXTRA_SIGNER = "de.status403.sixora.autofill.SIGNER"
         const val EXTRA_BROWSER = "de.status403.sixora.autofill.BROWSER"
     }
 }

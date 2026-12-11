@@ -14,6 +14,7 @@ import '../platform/credential_provider.dart';
 import '../data/app_controller.dart';
 import '../data/biometric_vault.dart';
 import '../data/local_store.dart';
+import '../environment.dart';
 import '../l10n.dart';
 import '../platform/browser_link_server.dart';
 import '../platform/desktop_shell.dart';
@@ -385,7 +386,7 @@ class SettingsScreen extends StatelessWidget {
               SectionTitle(t.sectionVaultsData),
               ListTile(
                 leading: const Icon(Icons.group_outlined),
-                title: Text(t.vaultsAndSharing),
+                title: Text(c.isLocal ? t.vaultsTitle : t.vaultsAndSharing),
                 subtitle: Text(t.vaultCount(c.vaults.length)),
                 onTap: () => _open(context, const VaultsScreen()),
               ),
@@ -476,7 +477,7 @@ class SettingsScreen extends StatelessWidget {
                   title: const Text('Sixora'),
                   subtitle: Text(
                     '${t.serverVersion(snap.data?.version ?? '…')}\n'
-                    '${t.aboutText}',
+                    '${c.isLocal ? t.aboutTextLocal : t.aboutText}',
                   ),
                   isThreeLine: true,
                   onTap: () => showLicensePage(
@@ -486,16 +487,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              ListTile(
-                leading: const Icon(Icons.coffee_outlined),
-                title: Text(t.supportSixora),
-                subtitle: Text(t.supportSixoraHint),
-                trailing: const Icon(Icons.open_in_new),
-                onTap: () => launchUrl(
-                  Uri.parse(_kofiUrl),
-                  mode: LaunchMode.externalApplication,
+              // Store builds: Apple and Google allow tips only through
+              // their own payment.
+              if (!AppEnv.store)
+                ListTile(
+                  leading: const Icon(Icons.coffee_outlined),
+                  title: Text(t.supportSixora),
+                  subtitle: Text(t.supportSixoraHint),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () => launchUrl(
+                    Uri.parse(_kofiUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
                 ),
-              ),
               const SizedBox(height: 24),
             ],
           ),

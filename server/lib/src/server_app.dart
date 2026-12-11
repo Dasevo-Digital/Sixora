@@ -339,6 +339,10 @@ class SixoraServerApp {
     String detail = '',
     String ip = '',
   }) {
+    // A user name anyone can send must not fake or hide log lines.
+    username = printableForLog(username);
+    detail = printableForLog(detail);
+    ip = printableForLog(ip);
     db.execute(
       'INSERT INTO audit (at, user_id, username, event, detail, ip) '
       'VALUES (?, ?, ?, ?, ?, ?)',
@@ -746,6 +750,18 @@ final _usernamePattern = RegExp(
 );
 
 String _clip(String s, int max) => s.length <= max ? s : s.substring(0, max);
+
+/// Control characters (line breaks included) and invisible direction or
+/// width marks as `\u{…}`: text from a request stays on its own log line
+/// and shows what it really contains.
+String printableForLog(String s) => s.replaceAllMapped(
+  _unprintable,
+  (m) => '\\u{${m[0]!.codeUnitAt(0).toRadixString(16)}}',
+);
+
+final _unprintable = RegExp(
+  r'[\x00-\x1F\x7F-\x9F\u061C\u200B-\u200F\u2028-\u202E\u2060-\u2069\uFEFF]',
+);
 
 String _deviceLabel(Object? device) => device is Map
     ? _clip('${device['name'] ?? ''} (${device['platform'] ?? ''})', 120)

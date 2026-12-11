@@ -107,16 +107,51 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('sixora-autofill-apps');
     addTearDown(() => dir.deleteSync(recursive: true));
     final c = AppController.forTest(dir);
-    expect(c.autofillConfirmed('com.example.bank'), isEmpty);
-    await c.confirmAutofill('com.example.bank', 'entry-1');
-    await c.confirmAutofill('com.example.bank', 'entry-2');
-    expect(AppController.forTest(dir).autofillConfirmed('com.example.bank'), {
+    // Kept by package name alone up to 0.1.31.
+    await c.store.saveAutofillApps({
+      'com.example.bank': {'entry-0'},
+    });
+    const bank = 'com.example.bank#AB12';
+    expect(c.autofillConfirmed(bank), isEmpty);
+    await c.confirmAutofill(bank, 'entry-1');
+    await c.confirmAutofill(bank, 'entry-2');
+    expect(AppController.forTest(dir).autofillConfirmed(bank), {
       'entry-1',
       'entry-2',
     });
-    expect(c.autofillConfirmed('com.other.app'), isEmpty);
+    expect(c.store.loadAutofillApps().keys, [bank]);
+    expect(c.autofillConfirmed('com.other.app#AB12'), isEmpty);
     await c.store.deleteAccount();
-    expect(c.autofillConfirmed('com.example.bank'), isEmpty);
+    expect(c.autofillConfirmed(bank), isEmpty);
+  });
+
+  test('an app is remembered with its signing certificate', () {
+    const app = AutofillRequest(package: 'com.example.bank', signer: 'ab12');
+    expect(app.appKey, 'com.example.bank#AB12');
+    // Signed by someone else: another key, no confirmations.
+    expect(
+      const AutofillRequest(package: 'com.example.bank', signer: 'cd34').appKey,
+      isNot(app.appKey),
+    );
+    // Several signers or none known: nothing is remembered.
+    expect(const AutofillRequest(package: 'com.example.bank').appKey, isNull);
+    // Browsers and websites never.
+    expect(
+      const AutofillRequest(
+        package: 'com.android.chrome',
+        signer: 'ab12',
+        browser: true,
+      ).appKey,
+      isNull,
+    );
+    expect(
+      const AutofillRequest(
+        domain: 'bank.example',
+        package: 'com.android.chrome',
+        signer: 'ab12',
+      ).appKey,
+      isNull,
+    );
   });
 
   test('HOTP accounts are left out, matching ones come first', () {

@@ -20,6 +20,7 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		999CD3229B3E982F57FC2348 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 575AD818F9F5177139460BEC /* PrivacyInfo.xcprivacy */; };
 		9E4497146E080B8E6C97C44B /* AutoFillCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BEF268BA43F5C571A3BB8AF /* AutoFillCredentials.swift */; };
 		A92AA04443677F9D234BE874 /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863CD4761FE69EE5BBEBEAD8 /* CredentialProviderViewController.swift */; };
 		AE25D385D5863CFF93B06760 /* SixoraAutoFill.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CD14D4A8514BBBC27DF9D1FD /* SixoraAutoFill.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -78,6 +79,7 @@
 		350D31BBB13F283C7EE36893 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		3BEF268BA43F5C571A3BB8AF /* AutoFillCredentials.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AutoFillCredentials.swift; sourceTree = "<group>"; };
+		575AD818F9F5177139460BEC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		5949BCF15CC70B547B3BD500 /* CredentialVault.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CredentialVault.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -183,6 +185,7 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				E717083D366F504A7002C4B1 /* CredentialBridge.swift */,
 				1BAADDA7ACCACEDC410C9C58 /* Runner.entitlements */,
+				575AD818F9F5177139460BEC /* PrivacyInfo.xcprivacy */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -351,6 +354,7 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+				999CD3229B3E982F57FC2348 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

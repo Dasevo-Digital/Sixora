@@ -52,6 +52,7 @@ class SixoraAutofillService : AutofillService() {
                 KnownBrowsers.trustedDomain(this, target, found.domain),
             )
             .putExtra(AutofillActivity.EXTRA_PACKAGE, target)
+            .putExtra(AutofillActivity.EXTRA_SIGNER, KnownBrowsers.originalSigner(this, target))
             .putExtra(AutofillActivity.EXTRA_BROWSER, KnownBrowsers.isBrowser(this, target))
         // Mutable: Android adds the form's structure to the intent.
         val flags = PendingIntent.FLAG_CANCEL_CURRENT or

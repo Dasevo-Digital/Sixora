@@ -107,6 +107,7 @@ class TrashItem {
     required this.account,
     required this.deletedAt,
     this.entry,
+    this.passkey,
   });
   final String id;
   final String vaultId;
@@ -116,6 +117,9 @@ class TrashItem {
 
   /// Null for a passkey.
   final OtpEntry? entry;
+
+  /// Null for an account.
+  final PasskeyEntry? passkey;
 }
 
 /// Error for the user, in German.
@@ -130,6 +134,24 @@ class UserError implements Exception {
 class SecurityError extends UserError {
   const SecurityError(super.message);
 }
+
+/// An entry of the local mode on its way to a server; [id] is its id there
+/// as well, so a move that stops half way does not store it twice.
+typedef _MovingEntry = ({
+  String id,
+  OtpEntry entry,
+  String vault,
+  bool personal,
+  bool trashed,
+});
+
+typedef _MovingPasskey = ({
+  String id,
+  PasskeyEntry passkey,
+  String vault,
+  bool personal,
+  bool trashed,
+});
 
 /// The move to a server stopped half way; [AppController.finishMove] goes
 /// on. Carries the recovery key of the account just created there, which
@@ -254,6 +276,7 @@ class AppController extends ChangeNotifier {
     if (!c.biometrics.available && c.settings.quickUnlock) {
       c.settings.quickUnlock = false;
     }
+    if (!passive) unawaited(c._retryClearAutoFill());
     return c;
   }
 
@@ -749,12 +772,14 @@ class AppController extends ChangeNotifier {
 
   Future<void> _afterUnlock() async {
     await _decryptAll();
+    final resume = await _unsealMove();
     phase = Phase.unlocked;
     notifyListeners();
     if (passive) return;
     unawaited(sync());
     _startWatching();
     _scheduleBackup();
+    if (resume) unawaited(_resumeMove());
   }
 
   /// Keeps one request waiting at the server: changes from other devices
@@ -821,8 +846,10 @@ class AppController extends ChangeNotifier {
   void lock() {
     if (phase != Phase.unlocked) return;
     _stopWatching();
+    _sealMove();
     _moving = null;
     _movingPasskeys = null;
+    _moveLeft = 0;
     _rotationFailed.clear();
     _backupTimer?.cancel();
     _wipeKeys();
@@ -867,6 +894,8 @@ class AppController extends ChangeNotifier {
     unreadable = const [];
     _moving = null;
     _movingPasskeys = null;
+    _movingSealed = null;
+    _moveLeft = 0;
     _backupTimer?.cancel();
     cached = null;
     unawaited(PasskeyPlatform.setIndex(null));
@@ -875,7 +904,10 @@ class AppController extends ChangeNotifier {
     // Closes the open pages at once: a sync still under way must not
     // redraw them without an account.
     notifyListeners();
-    await _clearAutoFill();
+    if (!await _clearAutoFill()) {
+      this.notice = [?notice, t.autoFillClearFailed].join(' ');
+      notifyListeners();
+    }
     await store.deleteAccount();
     await biometrics.disable();
     await secrets.clear();
@@ -883,8 +915,10 @@ class AppController extends ChangeNotifier {
     settings.biometricsOffered = false;
     // The key belongs to this account; the folder may stay.
     settings.backupKey = null;
-    // Connected extensions were connected to this account.
+    // Connected extensions were connected to this account; the link
+    // starts again only when switched on for the next account.
     settings.linkedBrowsers = [];
+    settings.browserUnlock = false;
     await store.saveSettings(settings);
     notifyListeners();
   }
@@ -1331,14 +1365,18 @@ class AppController extends ChangeNotifier {
     return request.created(passkey, userVerified: userVerified);
   }
 
-  /// Android autofill: the accounts confirmed for [package] on this device.
-  Set<String> autofillConfirmed(String package) =>
-      store.loadAutofillApps()[package] ?? const {};
+  /// Android autofill: the accounts confirmed on this device for [app]
+  /// ([AutofillRequest.appKey]: package and signing certificate).
+  Set<String> autofillConfirmed(String app) =>
+      store.loadAutofillApps()[app] ?? const {};
 
-  /// Remembers that the user put [entryId]'s code into [package] on purpose.
-  Future<void> confirmAutofill(String package, String entryId) async {
-    final apps = store.loadAutofillApps();
-    (apps[package] ??= {}).add(entryId);
+  /// Remembers that the user put [entryId]'s code into [app] on purpose.
+  Future<void> confirmAutofill(String app, String entryId) async {
+    final apps = store.loadAutofillApps()
+      // Up to 0.1.31 by package name alone, which another app can take
+      // over after an uninstall: those no longer count.
+      ..removeWhere((key, _) => !key.contains('#'));
+    (apps[app] ??= {}).add(entryId);
     await store.saveAutofillApps(apps);
   }
 
@@ -1391,14 +1429,34 @@ class AppController extends ChangeNotifier {
   /// already sent to iOS reaches it before this "clear", which the native
   /// side then lets win. Waiting for that refresh here could wait forever:
   /// it may itself be what signs out (a rejected session during an upload).
-  Future<void> _clearAutoFill() async {
+  ///
+  /// False if something stayed; then the next start tries again
+  /// ([AppSettings.autoFillClearPending]).
+  Future<bool> _clearAutoFill() async {
     _autoFillGeneration++;
     _autoFillDigest = null;
-    if (!CredentialProvider.supported) return;
+    if (!CredentialProvider.supported) return true;
+    var cleared = true;
     try {
       await CredentialProvider.clear();
     } on Object catch (e) {
       debugPrint('AutoFill: $e');
+      cleared = false;
+    }
+    if (settings.autoFillClearPending != !cleared) {
+      settings.autoFillClearPending = !cleared;
+      await store.saveSettings(settings);
+    }
+    return cleared;
+  }
+
+  /// At the start, without an account: what an earlier sign-out left for
+  /// AutoFill goes now.
+  Future<void> _retryClearAutoFill() async {
+    if (!settings.autoFillClearPending || cached != null) return;
+    if (!await _clearAutoFill()) {
+      notice = t.autoFillClearFailed;
+      notifyListeners();
     }
   }
 
@@ -1429,6 +1487,11 @@ class AppController extends ChangeNotifier {
         final published = await CredentialProvider.publish(payload);
         if (!current()) return;
         _autoFillDigest = published ? digest : null;
+        // The copy and the QuickType entries of before are replaced.
+        if (published && settings.autoFillClearPending) {
+          settings.autoFillClearPending = false;
+          await store.saveSettings(settings);
+        }
       } on Object catch (e) {
         debugPrint('AutoFill: $e');
       }
@@ -1522,11 +1585,27 @@ class AppController extends ChangeNotifier {
 
   /// Deleted entries of the last 30 days that this device can decrypt.
   Future<List<TrashItem>> trash() async {
+    final bin = await _readTrash();
+    return showsPasskeys
+        ? bin.items
+        : [
+            for (final i in bin.items)
+              if (i.entry != null) i,
+          ];
+  }
+
+  /// Everything in the recycle bin, passkeys included; [unreadable] counts
+  /// what cannot be opened here.
+  Future<({List<TrashItem> items, int unreadable})> _readTrash() async {
     final dtos = await _online((api) => api.trash());
     final out = <TrashItem>[];
+    var unreadable = 0;
     for (final e in dtos) {
       final vault = _vaults[e.vaultId];
-      if (vault == null) continue;
+      if (vault == null) {
+        unreadable++;
+        continue;
+      }
       try {
         final record = await UnlockedKeys.decryptRecord(
           vault.key,
@@ -1549,18 +1628,15 @@ class AppController extends ChangeNotifier {
             name: passkey.label,
             account: passkey.account,
             deletedAt: e.deletedAt,
+            passkey: passkey,
           ),
         });
       } on Object {
         // Not readable: leave it out.
+        unreadable++;
       }
     }
-    return showsPasskeys
-        ? out
-        : [
-            for (final i in out)
-              if (i.entry != null) i,
-          ];
+    return (items: out, unreadable: unreadable);
   }
 
   Future<void> restore(TrashItem t) async {
@@ -1798,10 +1874,22 @@ class AppController extends ChangeNotifier {
   /// lost).
   static void deleteLocalData() => LocalServer.delete();
 
-  /// Accounts of the local mode on their way to a server. Plaintext, so
-  /// only in memory, and dropped when the app locks.
-  List<({OtpEntry entry, String vault, bool personal})>? _moving;
-  List<({PasskeyEntry passkey, String vault, bool personal})>? _movingPasskeys;
+  /// Accounts of the local mode on their way to a server ([trashed]: from
+  /// the recycle bin, they land in the one there). Plaintext, so only in
+  /// memory; locking seals them with the key of the account there
+  /// ([_movingSealed]) and unlocking goes on with the move. A copy sealed
+  /// the same way stays in the account's cache until the move is done
+  /// ([CachedAccount.pendingMove]), so it also goes on after a restart.
+  List<_MovingEntry>? _moving;
+  List<_MovingPasskey>? _movingPasskeys;
+  Future<String>? _movingSealed;
+
+  /// Entries of the local mode the move cannot carry (not readable): the
+  /// local database stays when the move is done.
+  int _moveLeft = 0;
+
+  /// [finishMove] is running.
+  bool _moveRunning = false;
 
   @override
   void dispose() {

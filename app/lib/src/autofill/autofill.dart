@@ -38,6 +38,7 @@ abstract final class Autofill {
     return AutofillRequest(
       domain: r?['domain'] as String?,
       package: r?['package'] as String?,
+      signer: r?['signer'] as String?,
       browser: r?['browser'] == true,
     );
   }
@@ -52,7 +53,12 @@ abstract final class Autofill {
 
 /// The app or website whose field is to be filled.
 class AutofillRequest {
-  const AutofillRequest({this.domain, this.package, this.browser = false});
+  const AutofillRequest({
+    this.domain,
+    this.package,
+    this.signer,
+    this.browser = false,
+  });
 
   /// Website in a browser whose signing certificate Android has checked,
   /// e.g. `github.com`.
@@ -60,6 +66,10 @@ class AutofillRequest {
 
   /// Android package of the app, e.g. `com.github.android`.
   final String? package;
+
+  /// SHA-256 of the certificate the app was first signed with (as Android
+  /// reports it); null with several signers.
+  final String? signer;
 
   /// The package is a browser: its name says nothing about the service.
   final bool browser;
@@ -71,6 +81,13 @@ class AutofillRequest {
 
   /// An app (not a browser) asks for itself.
   bool get isApp => !_hasDomain && !browser && (package?.isNotEmpty ?? false);
+
+  /// What confirmations for this app are kept under: its name and its
+  /// signing certificate, so an app installed later under the same name
+  /// by someone else gets none of them. Null: nothing is remembered.
+  String? get appKey => isApp && (signer?.isNotEmpty ?? false)
+      ? '$package#${signer!.toUpperCase()}'
+      : null;
 
   /// Which accounts belong to the asking app or website by name.
   ServiceMatch get service => _hasDomain

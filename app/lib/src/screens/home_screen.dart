@@ -166,6 +166,24 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Goes on with a move to the server that stopped half way.
+  Future<void> _finishMove(BuildContext context, AppController c) async {
+    try {
+      final left = c.moveLeft;
+      final moved = await c.finishMove();
+      if (!context.mounted) return;
+      showMessage(
+        context,
+        [
+          t.moveDone(moved),
+          if (left > 0 && !c.moving) t.moveKeptLocal(left),
+        ].join(' '),
+      );
+    } on Object catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
   @override
   void dispose() {
     LinkInbox.instance.removeListener(_takeLink);
@@ -621,6 +639,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (c.securityWarning != null)
                     _Banner(icon: Icons.gpp_bad, text: c.securityWarning!),
                   if (c.isLocal && !c.autoBackup) const _LocalNotice(),
+                  if (c.autoBackup && c.settings.backupError != null)
+                    _Banner(
+                      icon: Icons.backup_outlined,
+                      text: t.backupErrorBanner(c.settings.backupError!),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AutoBackupScreen(),
+                        ),
+                      ),
+                    ),
+                  if (c.moving && !c.moveRunning && c.moveRemaining > 0)
+                    _Banner(
+                      icon: Icons.drive_file_move_outline,
+                      text: t.moveUnfinished(c.moveRemaining),
+                      onTap: () => _finishMove(context, c),
+                    ),
                   for (final session in c.unknownSessions)
                     _SignInNotice(session: session),
                   if (c.syncError != null)

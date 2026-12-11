@@ -235,7 +235,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 /// Which accounts belong to the site asking: the issuer must name the
 /// registrable part of its domain (`github` for `github.com` and
 /// `login.github.com`, but not for `github.evil.com` or `github-login.com`).
-/// This only orders the list; the user still picks.
+/// The user still picks; one from the others needs a confirmation.
 struct SiteMatch {
   private let names: Set<String>
 
@@ -289,6 +289,10 @@ final class PickerModel: ObservableObject {
 struct PickerView: View {
   @ObservedObject var model: PickerModel
 
+  /// An account that does not match the asking site, waiting for "insert
+  /// anyway": a phishing page would otherwise get its code with one tap.
+  @State private var unmatched: StoredCode?
+
   var body: some View {
     NavigationStack {
       content
@@ -325,15 +329,29 @@ struct PickerView: View {
         let wanted = filtered(matching)
         if !wanted.isEmpty {
           Section(model.site.isEmpty ? T.matching : T.matchingSite(model.site)) {
-            ForEach(wanted, id: \.id, content: codeRow)
+            ForEach(wanted, id: \.id) { codeRow($0, matching: true) }
           }
         }
         let rest = filtered(others)
         if !rest.isEmpty {
-          Section(T.allAccounts) { ForEach(rest, id: \.id, content: codeRow) }
+          Section(T.allAccounts) {
+            ForEach(rest, id: \.id) { codeRow($0, matching: false) }
+          }
         }
       }
       .searchable(text: $model.query, prompt: T.search)
+      .alert(
+        T.mismatchTitle,
+        isPresented: Binding(
+          get: { unmatched != nil },
+          set: { if !$0 { unmatched = nil } }),
+        presenting: unmatched
+      ) { code in
+        Button(T.insertAnyway, role: .destructive) { model.onPickCode?(code) }
+        Button(T.cancel, role: .cancel) {}
+      } message: { code in
+        Text(T.mismatch(code.label, model.site))
+      }
     }
   }
 
@@ -343,9 +361,13 @@ struct PickerView: View {
     return codes.filter { $0.issuer.lowercased().contains(q) || $0.account.lowercased().contains(q) }
   }
 
-  private func codeRow(_ code: StoredCode) -> some View {
+  private func codeRow(_ code: StoredCode, matching: Bool) -> some View {
     Button {
-      model.onPickCode?(code)
+      if matching {
+        model.onPickCode?(code)
+      } else {
+        unmatched = code
+      }
     } label: {
       row(code.label, code.account, "number")
     }
@@ -393,6 +415,19 @@ enum T {
     pick("Passend für \(site)", "Matching \(site)", "Coinciden con \(site)")
   }
   static var allAccounts: String { pick("Alle Konten", "All accounts", "Todas las cuentas") }
+  static var mismatchTitle: String {
+    pick("Passt nicht zu dieser Seite", "Does not match this site", "No coincide con este sitio")
+  }
+  static var insertAnyway: String {
+    pick("Trotzdem einsetzen", "Insert anyway", "Insertar de todos modos")
+  }
+  static func mismatch(_ account: String, _ site: String) -> String {
+    let target = site.isEmpty ? pick("dieser Seite", "this site", "este sitio") : site
+    return pick(
+      "„\(account)“ gehört nicht erkennbar zu \(target). Gefälschte Anmeldeseiten sehen oft aus wie das Original. Setze den Code nur ein, wenn du sicher bist, dass du richtig bist.",
+      "“\(account)” does not appear to belong to \(target). Fake sign-in pages often look like the real one. Only insert the code if you are sure you are in the right place.",
+      "«\(account)» no parece pertenecer a \(target). Las páginas de inicio de sesión falsas suelen parecerse a la original. Inserta el código solo si estás seguro de estar en el lugar correcto.")
+  }
   static func noPasskey(_ site: String) -> String {
     pick(
       "In Sixora liegt kein Passkey für \(site).", "Sixora has no passkey for \(site).",

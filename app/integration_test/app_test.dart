@@ -347,9 +347,9 @@ void main() {
     AppController.deleteLocalData();
     await tester.pumpWidget(SixoraApp(controller: controller));
 
-    await _pumpUntil(tester, find.text('Ohne Server nutzen'));
-    await tester.ensureVisible(find.text('Ohne Server nutzen'));
-    await tester.tap(find.text('Ohne Server nutzen'));
+    await _pumpUntil(tester, find.text('Auf diesem Gerät nutzen'));
+    await tester.ensureVisible(find.text('Auf diesem Gerät nutzen'));
+    await tester.tap(find.text('Auf diesem Gerät nutzen'));
     await _pumpUntil(tester, find.textContaining('Lege ein Master-Passwort'));
     expect(_field('Benutzername'), findsNothing);
     await tester.enterText(_field('Master-Passwort'), _password);
@@ -389,7 +389,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mit Server verbinden'));
     await _pumpUntil(tester, _field('Server-Adresse oder Einladungslink'));
-    expect(find.text('Ohne Server nutzen'), findsNothing);
+    expect(find.text('Auf diesem Gerät nutzen'), findsNothing);
     await tester.enterText(
       _field('Server-Adresse oder Einladungslink'),
       _server,

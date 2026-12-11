@@ -151,8 +151,17 @@ enum CredentialIdentities {
     try? await store.saveCredentialIdentities([identity(for: passkey)])
   }
 
-  static func removeAll() async {
-    try? await ASCredentialIdentityStore.shared.removeAllCredentialIdentities()
+  /// False if the entries may still show up in the QuickType bar. While
+  /// Sixora is switched off for AutoFill, iOS shows none of them anyway.
+  @discardableResult
+  static func removeAll() async -> Bool {
+    let store = ASCredentialIdentityStore.shared
+    do {
+      try await store.removeAllCredentialIdentities()
+      return true
+    } catch {
+      return !(await store.state().isEnabled)
+    }
   }
 }
 
